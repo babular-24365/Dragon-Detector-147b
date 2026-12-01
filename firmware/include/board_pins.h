@@ -222,12 +222,17 @@
 // Waveshare ESP32-S3-LCD-1.47B: ST7789 172x320, no touch, ESP32-S3R8, 16MB flash.
 // Pins from Waveshare's docs; confirmed with the hello147b screen test.
 #define BOARD_NAME "Waveshare ESP32-S3-LCD-1.47B"
-#define SCREEN_RES 172
+// The firmware's artwork exists only in fixed sizes, so the UI still draws at 240x240 like the
+// Lite board and the adapter crops it onto the 172x320 glass (see board_waveshare_147b.cpp).
+#define SCREEN_RES 240
 #define BOARD_HAS_AUDIO 0
 #define BOARD_HAS_SD 0
 #define LITE_BACKLIGHT 46
-#define LCD_147B_OFFSET_X 34
-#define LCD_147B_HEIGHT 320
+#define LCD_147B_PANEL_W 172
+#define LCD_147B_PANEL_H 320
+#define LCD_147B_OFFSET_X 34   // controller RAM column where the glass starts
+#define LCD_147B_CROP_X 34     // UI column shown at the glass's left edge: (240-172)/2
+#define LCD_147B_TOP 40        // glass row where the 240-row UI starts: (320-240)/2
 #elif defined(BOARD_RADAR_LITE)
 #define BOARD_NAME "Waveshare ESP32-S3-LCD-1.28 Lite"
 #define SCREEN_RES 240
