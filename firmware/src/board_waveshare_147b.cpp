@@ -24,9 +24,10 @@ void scr_lvgl_init(){
   pinMode(LITE_BACKLIGHT,OUTPUT);digitalWrite(LITE_BACKLIGHT,LOW);
   lcd.begin();
   lcd.setRotation(0);
-  // The panel's memory is 240 wide; this 172 wide glass starts 34 columns in.
-  lcd.startWrite();lcd.setAddrWindow(LCD_147B_OFFSET_X,0,LCD_147B_PANEL_W,LCD_147B_PANEL_H);
-  lcd.pushBlock(TFT_BLACK,uint32_t(LCD_147B_PANEL_W)*LCD_147B_PANEL_H);lcd.endWrite();
+  // The panel's memory is 240 x 320 and this 172 wide glass shows only part of it, so blank
+  // all of the memory: any strip that is not drawn over then shows black instead of noise.
+  lcd.startWrite();lcd.setAddrWindow(0,0,240,LCD_147B_PANEL_H);
+  lcd.pushBlock(TFT_BLACK,uint32_t(240)*LCD_147B_PANEL_H);lcd.endWrite();
   Serial.println("LCD147B_DISPLAY cleared");Serial.flush();
   lv_init();
   // Same 240 x 24 internal-RAM tile as the Lite board, plus a second buffer for the cropped copy.

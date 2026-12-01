@@ -230,7 +230,11 @@
 #define LITE_BACKLIGHT 46
 #define LCD_147B_PANEL_W 172
 #define LCD_147B_PANEL_H 320
-#define LCD_147B_OFFSET_X 34   // controller RAM column where the glass starts
+// Extra columns the adapter adds to every write. Set in platformio.ini (-DLCD_147B_OFFSET_X=n):
+// picture too far right with junk on the left -> lower it; too far left with junk on the right -> raise it.
+#ifndef LCD_147B_OFFSET_X
+#define LCD_147B_OFFSET_X 34
+#endif
 #define LCD_147B_CROP_X 34     // UI column shown at the glass's left edge: (240-172)/2
 #define LCD_147B_TOP 40        // glass row where the 240-row UI starts: (320-240)/2
 #elif defined(BOARD_RADAR_LITE)
