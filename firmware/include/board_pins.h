@@ -218,6 +218,16 @@
 #define CROW_ENCODER_B 4
 #define CROW_EXPANDER_ADDR 0x21
 #define CROW_TOUCH_ADDR 0x15
+#elif defined(BOARD_WAVESHARE_147B)
+// Waveshare ESP32-S3-LCD-1.47B: ST7789 172x320, no touch, ESP32-S3R8, 16MB flash.
+// Pins from Waveshare's docs; confirmed with the hello147b screen test.
+#define BOARD_NAME "Waveshare ESP32-S3-LCD-1.47B"
+#define SCREEN_RES 172
+#define BOARD_HAS_AUDIO 0
+#define BOARD_HAS_SD 0
+#define LITE_BACKLIGHT 46
+#define LCD_147B_OFFSET_X 34
+#define LCD_147B_HEIGHT 320
 #elif defined(BOARD_RADAR_LITE)
 #define BOARD_NAME "Waveshare ESP32-S3-LCD-1.28 Lite"
 #define SCREEN_RES 240
