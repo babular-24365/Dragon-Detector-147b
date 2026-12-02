@@ -54,10 +54,22 @@ def run(ser, data, log=print):
     crc = zlib.crc32(data) & 0xFFFFFFFF
 
     # Only talk to a real Dragon Detector: it must answer 'badge info' first.
-    ser.reset_input_buffer()
+    # Linux's ModemManager probes new USB serial ports with junk text, which can leave half a line in the
+    # board's input. Send a bare newline first to end that line, then ask again a few times if needed.
     rd = Reader(ser)
-    ser.write(b"badge info\n")
-    _, line = rd.wait([r"BADGE_INFO"], 4)
+    for attempt in range(3):
+        ser.write(b"\n")
+        time.sleep(0.4)
+        ser.reset_input_buffer()
+        rd.buf = b""
+        ser.write(b"badge info\n")
+        try:
+            _, line = rd.wait([r"BADGE_INFO"], 3)
+            break
+        except TimeoutError:
+            if attempt == 2:
+                raise
+            log("No answer yet, trying again...")
     log("Board says: " + line)
 
     ser.write(b"theme upload %d %08x\n" % (THEME_BYTES, crc))
