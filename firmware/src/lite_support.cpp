@@ -44,6 +44,10 @@ bool wearableCommand(const String& c){
  if(c=="clock hardware"){Serial.println("CLOCK_HARDWARE detected=0 valid=0 epoch=0");return true;}
  if(c=="clock status"){Serial.printf("CLOCK_STATUS rtc=0 valid=%u epoch=%lu offset=%d\n",wallTime()!=0,wallTime(),clockOffsetMinutes);return true;}
 #endif
+ #if defined(BOARD_WAVESHARE_147B)
+ if(c=="log on"||c=="log off"){if(!sdReady){Serial.println("LOG_ERROR no card");return true;}loggingEnabled=c=="log on";Serial.println("LOG_OK");return true;}
+ if(c=="log status"){Serial.printf("LOG_STATUS card=%u logging=%u session=%s\n",sdReady,loggingEnabled,sdReady?sessionPath.c_str():"-");return true;}
+#endif
  if(c=="orientation status"){Serial.println("ORIENTATION_STATUS manual=1 degrees=0");return true;}
  if(c.startsWith("clock offset ")){int value;char extra;bool ok=sscanf(c.c_str(),"clock offset %d %c",&value,&extra)==1&&value>=-720&&value<=840;if(ok)configureClockOffset(value);Serial.println(ok?"CLOCK_OK":"CLOCK_ERROR offset");return true;}
  if(c=="stopwatch status"){Serial.printf("STOPWATCH_STATUS running=%u elapsed_us=%llu laps=%lu retained=%u\n",stopwatch.running,stopwatch.elapsed(stopwatchNow()),stopwatch.lapCount,unsigned(stopwatch.retained()));return true;}

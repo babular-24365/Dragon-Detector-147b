@@ -50,6 +50,11 @@ const char* storagePrepareCard(){return prepareCard();}
 static void mount(){
 #if defined(BOARD_SD_SPI)
   extern bool boardMountCard();bool mounted=boardMountCard();
+#elif defined(BOARD_WAVESHARE_147B)
+  // Four-bit SDMMC, tried first; falls back to one bit. Never format a user's card on failure.
+  CardFS.setPins(SD_MMC_CLK_PIN,SD_MMC_CMD_PIN,SD_MMC_D0_PIN,SD_MMC_D1_PIN,SD_MMC_D2_PIN,SD_MMC_D3_PIN);
+  bool mounted=CardFS.begin("/sdcard",false,false,SDMMC_FREQ_DEFAULT,12);
+  if(!mounted){CardFS.end();mounted=CardFS.begin("/sdcard",true,false,SDMMC_FREQ_DEFAULT,12);}
 #elif defined(BOARD_WAVESHARE_185B)
   // Dedicated four-bit SDMMC bus; never format a user's card on mount failure.
   CardFS.setPins(SD_MMC_CLK_PIN,SD_MMC_CMD_PIN,SD_MMC_D0_PIN,SD_MMC_D1_PIN,SD_MMC_D2_PIN,SD_MMC_D3_PIN);
@@ -72,6 +77,10 @@ static void mount(){
 #endif
   if(!mounted){Serial.println("SD: not mounted; insert FAT32 card and restart");return;}
   prepareCard();
+#ifdef BOARD_WAVESHARE_147B
+  // This board has no touch menu to switch logging on, so it starts on; `log off` over USB stops it.
+  loggingEnabled=sdReady;
+#endif
 }
 void storageBegin(){
   sdMutex=xSemaphoreCreateMutex();

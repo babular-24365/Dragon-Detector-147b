@@ -226,7 +226,14 @@
 // Lite board and the adapter crops it onto the 172x320 glass (see board_waveshare_147b.cpp).
 #define SCREEN_RES 240
 #define BOARD_HAS_AUDIO 0
-#define BOARD_HAS_SD 0
+// microSD on the SDMMC bus, four bits wide. Pins confirmed with the sdtest147b card test.
+#define BOARD_HAS_SD 1
+#define SD_MMC_CLK_PIN 14
+#define SD_MMC_CMD_PIN 15
+#define SD_MMC_D0_PIN 16
+#define SD_MMC_D1_PIN 18
+#define SD_MMC_D2_PIN 17
+#define SD_MMC_D3_PIN 21
 #define LITE_BACKLIGHT 46
 #define LCD_147B_PANEL_W 172
 #define LCD_147B_PANEL_H 320
