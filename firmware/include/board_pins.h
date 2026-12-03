@@ -235,6 +235,10 @@
 #define SD_MMC_D2_PIN 17
 #define SD_MMC_D3_PIN 21
 #define LITE_BACKLIGHT 46
+// The UI is a 240 wide, 320 tall screen: the Lite 240x240 radar UI on top and a native info strip
+// below it. The adapter shows its middle 172 columns on the glass (see board_waveshare_147b.cpp).
+#define SCREEN_WIDTH 240
+#define SCREEN_HEIGHT 320
 #define LCD_147B_PANEL_W 172
 #define LCD_147B_PANEL_H 320
 // Extra columns the adapter adds to every write. Set in platformio.ini (-DLCD_147B_OFFSET_X=n):
@@ -243,7 +247,7 @@
 #define LCD_147B_OFFSET_X 34
 #endif
 #define LCD_147B_CROP_X 34     // UI column shown at the glass's left edge: (240-172)/2
-#define LCD_147B_TOP 40        // glass row where the 240-row UI starts: (320-240)/2
+#define LCD_147B_TOP 0        // the UI starts at the top of the glass (the info strip fills the rows below it)
 #elif defined(BOARD_RADAR_LITE)
 #define BOARD_NAME "Waveshare ESP32-S3-LCD-1.28 Lite"
 #define SCREEN_RES 240

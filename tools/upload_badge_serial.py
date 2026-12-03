@@ -13,7 +13,7 @@ import sys
 import time
 import zlib
 
-EXPECTED = 8 + 240 * 240 * 2
+EXPECTED = 8 + 240 * 320 * 2
 CHUNK = 512
 
 
@@ -40,8 +40,8 @@ class Reader:
 
 
 def run(ser, data, log=print):
-    if len(data) != EXPECTED or data[:4] != b"DDB1" or data[4:8] != b"\xf0\x00\xf0\x00":
-        raise ValueError("not a 240x240 DDB1 badge file (got %d bytes, expected %d)" % (len(data), EXPECTED))
+    if len(data) != EXPECTED or data[:4] != b"DDB1" or data[4:8] != b"\xf0\x00\x40\x01":
+        raise ValueError("not a 240x320 DDB1 badge file (got %d bytes, expected %d)" % (len(data), EXPECTED))
     crc = zlib.crc32(data) & 0xFFFFFFFF
     rd = Reader(ser)
     for attempt in range(3):

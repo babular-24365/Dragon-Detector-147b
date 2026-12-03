@@ -102,7 +102,7 @@ static void setLitePage(LitePage next){
     // Badge Mode: only the picture (DDB1 file, or the stock badge) is drawn; the radio keeps scanning.
     for(auto* o:{radar,status,activity,pageLabel,notice,pageCanvas,pageTitle,pageValue,pageSub,pageHint,logo})lv_obj_add_flag(o,LV_OBJ_FLAG_HIDDEN);
     if(!badgeHost){
-      badgeHost=lv_obj_create(root);lv_obj_remove_style_all(badgeHost);lv_obj_set_pos(badgeHost,0,0);lv_obj_set_size(badgeHost,SCREEN_RES,SCREEN_RES);
+      badgeHost=lv_obj_create(root);lv_obj_remove_style_all(badgeHost);lv_obj_set_pos(badgeHost,0,0);lv_obj_set_size(badgeHost,SCREEN_WIDTH,SCREEN_HEIGHT);
       lv_obj_clear_flag(badgeHost,LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_CLICKABLE);
       lv_obj_set_style_bg_color(badgeHost,lv_color_black(),0);lv_obj_set_style_bg_opa(badgeHost,LV_OPA_COVER,0);
       badgeView(badgeHost);

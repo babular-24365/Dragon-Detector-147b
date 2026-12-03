@@ -1,8 +1,8 @@
 // Waveshare ESP32-S3-LCD-1.47B: ST7789 172x320 portrait, no touch, BOOT button on GPIO 0.
 // Pins and the 34 px column offset were verified with the hello147b screen test.
-// FIRST BOOT TARGET: the firmware runs exactly like the 240x240 Lite build. The 240x240 picture
-// is cropped to its middle 172 columns and centred vertically on the 172x320 glass, so the
-// edges of the radar are cut off. A layout made for 172 px comes in a later step.
+// The firmware draws a 240 x 320 screen (SCREEN_WIDTH x SCREEN_HEIGHT): the Lite 240x240 radar UI
+// at the top and a native info strip in the bottom 80 rows. Only the middle 172 columns reach the
+// 172 x 320 glass, so everything that must be seen sits in columns 34..205.
 #ifdef BOARD_WAVESHARE_147B
 #include "app.h"
 #include <TFT_eSPI.h>
@@ -35,7 +35,7 @@ void scr_lvgl_init(){
   cropBuffer=(uint16_t*)heap_caps_malloc(SCREEN_RES*24*sizeof(uint16_t),MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT);
   if(!pixels||!cropBuffer){Serial.println("FATAL 1.47B display allocation");abort();}
   lv_disp_draw_buf_init(&drawBuffer,pixels,nullptr,SCREEN_RES*24);
-  lv_disp_drv_init(&displayDriver);displayDriver.hor_res=SCREEN_RES;displayDriver.ver_res=SCREEN_RES;displayDriver.draw_buf=&drawBuffer;
+  lv_disp_drv_init(&displayDriver);displayDriver.hor_res=SCREEN_WIDTH;displayDriver.ver_res=SCREEN_HEIGHT;displayDriver.draw_buf=&drawBuffer;
   displayDriver.flush_cb=[](lv_disp_drv_t* driver,const lv_area_t* area,lv_color_t* pixels){
     const int left=LCD_147B_CROP_X,right=LCD_147B_CROP_X+LCD_147B_PANEL_W-1;
     const int x1=area->x1>left?area->x1:left,x2=area->x2<right?area->x2:right;
@@ -50,7 +50,7 @@ void scr_lvgl_init(){
     lv_disp_flush_ready(driver);
   };
   lv_disp_drv_register(&displayDriver);set_brightness(100);
-  Serial.println("BOARD LCD147B ST7789=172x320 UI=240x240-cropped PSRAM=OPI8MB touch=0 audio=0 brightness=100");
+  Serial.println("BOARD LCD147B ST7789=172x320 UI=240x320-cropped-to-172x320 PSRAM=OPI8MB touch=0 audio=0 brightness=100");
 }
 // No calibrated fuel gauge. Never present USB/ADC voltage as battery percent.
 int batteryPercent(){return -1;}

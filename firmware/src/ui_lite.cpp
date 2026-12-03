@@ -90,6 +90,29 @@ static void refreshLiteTheme();
 static void dialPageChanged();
 #endif
 #include "lite_pages.inc"
+#ifdef BOARD_WAVESHARE_147B
+// Rows 240..319 of the 240x320 screen: a native strip under the Lite radar square.
+// Everything sits in columns 34..205, the part the 172 px glass shows.
+static lv_obj_t *stripTime,*stripCounts,*stripLog;
+static void createInfoStrip(){
+  const auto& p=radarPalette(radarTheme);
+  stripTime=text("--:--",246,172,&lv_font_montserrat_22,p.text);
+  stripCounts=text("",278,172,&lv_font_montserrat_14,themeUiColors(radarTheme).accent);
+  stripLog=text("",298,172,&lv_font_montserrat_10,p.text);
+}
+static void updateInfoStrip(uint32_t now){
+  static uint32_t at=0;static unsigned shownTheme=~0u;
+  if(at&&uint32_t(now-at)<1000&&shownTheme==radarTheme)return;at=now;shownTheme=radarTheme;
+  const auto& p=radarPalette(radarTheme);char v[40];
+  lv_obj_set_style_text_color(stripTime,color(p.text),0);lv_obj_set_style_text_color(stripLog,color(p.text),0);lv_obj_set_style_text_color(stripCounts,color(themeUiColors(radarTheme).accent),0);
+  dragon::Calendar d;clockLocal(d);
+  if(wallTime())snprintf(v,sizeof(v),"%02d:%02d",d.hour,d.minute);else strlcpy(v,"--:--",sizeof(v));
+  lv_label_set_text(stripTime,v);
+  unsigned ble=0,wifi=0;for(auto& c:contacts)if(c.used&&uint32_t(now-c.seen)<30000){if(c.ble)++ble;else ++wifi;}
+  snprintf(v,sizeof(v),"BLE %u   WIFI %u",ble,wifi);lv_label_set_text(stripCounts,v);
+  lv_label_set_text(stripLog,sdReady?(loggingEnabled?"SD LOG ON":"SD LOG OFF"):"NO SD CARD");
+}
+#endif
 #ifdef BOARD_M5DIAL
 #include "dial_ui.inc"
 #endif
@@ -114,6 +137,9 @@ void uiBegin(){
   notice=text("",207,132,&lv_font_montserrat_10,themeUiColors(radarTheme).ink);
   lv_obj_set_height(notice,13);lv_obj_add_flag(activity,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(notice,LV_OBJ_FLAG_HIDDEN);
   createLitePages();
+#ifdef BOARD_WAVESHARE_147B
+  createInfoStrip();
+#endif
 #ifdef BOARD_M5DIAL
   dialUiBegin();
 #endif
@@ -146,6 +172,9 @@ void uiLoop(){
     lv_label_set_text(pageLabel,value);
     }
     updateLitePage();
+#ifdef BOARD_WAVESHARE_147B
+    updateInfoStrip(now);
+#endif
 #ifdef BOARD_M5DIAL
     dialUiUpdate();
 #endif
