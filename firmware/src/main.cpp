@@ -208,7 +208,7 @@ static void command(const String& c){
   const bool dial=c.startsWith("dial ")||c=="tone settings"||c=="tone stop"||c.startsWith("tone level ")||c.startsWith("tone config ")||c.startsWith("tone play ")||c.startsWith("radar theme ")||c=="clock diagnostics"||c=="touch status"||c=="rotary status"||c=="screen menu"||c=="screen tools"||c=="screen settings";
 #elif defined(BOARD_WAVESHARE_147B)
   // The SD card has no touch menu on this board: logging and card listing work over USB.
-  const bool dial=c=="log on"||c=="log off"||c=="log status"||c.startsWith("ls ");
+  const bool dial=c=="log on"||c=="log off"||c=="log status"||c.startsWith("ls ")||c.startsWith("badge ")||c=="screen badge";
 #else
   const bool dial=false;
 #endif

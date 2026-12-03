@@ -20,8 +20,10 @@ bool audioReady(){return false;}
 bool audioCommand(const String&){return false;}
 AppAudioStatus audioStatus(){AppAudioStatus s;s.volume=0;strlcpy(s.message,"Lite / no audio hardware",sizeof(s.message));return s;}
 #endif
+#ifndef BOARD_WAVESHARE_147B
 void badgeInit(){} void badgeLoop(){} void badgeUnload(){} void badgeView(void*){}
 bool badgeCommand(const String& c){if(c!="badge info")return false;Serial.println("BADGE_INFO " DRAGON_VERSION " 240 LITE " BOARD_NAME);return true;}
+#endif
 uint64_t stopwatchNow(){return esp_timer_get_time();}
 void wearableBegin(){timePrefs.begin("dd-wearable",false);clockOffsetMinutes=constrain(timePrefs.getInt("utc-offset",0),-720,840);
 #ifdef BOARD_M5DIAL

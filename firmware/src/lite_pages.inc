@@ -1,8 +1,21 @@
 #include "lite_button.h"
-enum class LitePage {Radar,Clock,Timer,Signals,Status,Settings,Modes};
+enum class LitePage {Radar,Clock,Timer,Signals,Status,Settings,Modes
+#ifdef BOARD_WAVESHARE_147B
+  ,Badge
+#endif
+};
+#ifdef BOARD_WAVESHARE_147B
+static constexpr unsigned LitePageCount=8;
+static lv_obj_t* badgeHost=nullptr;   // BADGE page: full-screen host for the picture from badge.cpp
+#else
 static constexpr unsigned LitePageCount=7;
+#endif
 static LitePage litePage=LitePage::Radar;
-static const char* litePageNames[LitePageCount]={"radar","clock","stopwatch","signals","diagnostics","settings","modes"};
+static const char* litePageNames[LitePageCount]={"radar","clock","stopwatch","signals","diagnostics","settings","modes"
+#ifdef BOARD_WAVESHARE_147B
+  ,"badge"
+#endif
+};
 static unsigned liteModeChoice=0;    // MODES page: 0 BISCUIT NODE, 1 JCMK Node
 static uint32_t liteModeFailedAt=0;  // a refused start shows nodeError() for a few seconds
 static lv_obj_t *pageCanvas,*pageTitle,*pageValue,*pageSub,*pageHint;
@@ -77,9 +90,25 @@ static void litePageDraw(lv_event_t* e){
 }
 static void setLitePage(LitePage next){
   if(!nodeBusy())setRadioStandby(next==LitePage::Clock||next==LitePage::Timer); // a node owns the radio until it stops
+#ifdef BOARD_WAVESHARE_147B
+  if(litePage==LitePage::Badge&&next!=LitePage::Badge&&badgeHost){lv_obj_del(badgeHost);badgeHost=nullptr;badgeUnload();}
+#endif
   litePage=next;noticeAt=0;
 #ifdef BOARD_M5DIAL
   dialPageChanged();
+#endif
+#ifdef BOARD_WAVESHARE_147B
+  if(next==LitePage::Badge){
+    // Badge Mode: only the picture (DDB1 file, or the stock badge) is drawn; the radio keeps scanning.
+    for(auto* o:{radar,status,activity,pageLabel,notice,pageCanvas,pageTitle,pageValue,pageSub,pageHint,logo})lv_obj_add_flag(o,LV_OBJ_FLAG_HIDDEN);
+    if(!badgeHost){
+      badgeHost=lv_obj_create(root);lv_obj_remove_style_all(badgeHost);lv_obj_set_pos(badgeHost,0,0);lv_obj_set_size(badgeHost,SCREEN_RES,SCREEN_RES);
+      lv_obj_clear_flag(badgeHost,LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_CLICKABLE);
+      lv_obj_set_style_bg_color(badgeHost,lv_color_black(),0);lv_obj_set_style_bg_opa(badgeHost,LV_OPA_COVER,0);
+      badgeView(badgeHost);
+    }
+    lv_obj_move_foreground(badgeHost);lv_obj_invalidate(root);return;
+  }
 #endif
   lv_obj_clear_flag(pageHint,LV_OBJ_FLAG_HIDDEN);
   for(auto* o:{radar,status,activity,pageLabel,notice})lv_obj_add_flag(o,LV_OBJ_FLAG_HIDDEN);
@@ -111,6 +140,9 @@ static void createLitePages(){
   setLitePage(LitePage::Radar);
 }
 static void updateLitePage(){
+#ifdef BOARD_WAVESHARE_147B
+  if(litePage==LitePage::Badge)return;
+#endif
   const auto& p=themeUiColors(radarTheme);char value[180];
   for(auto* o:{pageTitle,pageSub,pageHint})lv_obj_set_style_text_color(o,color(p.muted),0);
   lv_obj_set_style_text_color(pageValue,color(p.ink),0);
@@ -170,5 +202,9 @@ void liteButtonEvent(dragon::LitePress event){
     else if(event==dragon::LitePress::Double&&!liteNodeBegin(liteModeChoice?NodeKind::Jcmk:NodeKind::Biscuit))liteModeFailedAt=millis()|1; // stays on MODES
   }
   else if(litePage==LitePage::Signals)++signalIndex;
-  else if(litePage!=LitePage::Status)uiKey(false);
+  else if(litePage!=LitePage::Status
+#ifdef BOARD_WAVESHARE_147B
+    &&litePage!=LitePage::Badge
+#endif
+  )uiKey(false);
 }
