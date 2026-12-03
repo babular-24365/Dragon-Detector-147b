@@ -101,13 +101,17 @@ static void createInfoStrip(){
   stripLog=text("",298,172,&lv_font_montserrat_10,p.text);
 }
 static void updateInfoStrip(uint32_t now){
-  static uint32_t at=0;static unsigned shownTheme=~0u;
-  if(at&&uint32_t(now-at)<1000&&shownTheme==radarTheme)return;at=now;shownTheme=radarTheme;
+  static uint32_t at=0;static unsigned shownTheme=~0u,shownPage=~0u;
+  if(at&&uint32_t(now-at)<1000&&shownTheme==radarTheme&&shownPage==unsigned(litePage))return;at=now;shownTheme=radarTheme;shownPage=unsigned(litePage);
   const auto& p=radarPalette(radarTheme);char v[40];
   lv_obj_set_style_text_color(stripTime,color(p.text),0);lv_obj_set_style_text_color(stripLog,color(p.text),0);lv_obj_set_style_text_color(stripCounts,color(themeUiColors(radarTheme).accent),0);
   dragon::Calendar d;clockLocal(d);
   if(wallTime())snprintf(v,sizeof(v),"%02d:%02d",d.hour,d.minute);else strlcpy(v,"--:--",sizeof(v));
   lv_label_set_text(stripTime,v);
+  // The Clock page already shows the time in its own design: drop it here and move the rest up.
+  const bool clockPage=litePage==LitePage::Clock;
+  if(clockPage)lv_obj_add_flag(stripTime,LV_OBJ_FLAG_HIDDEN);else lv_obj_clear_flag(stripTime,LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_y(stripCounts,clockPage?262:278);lv_obj_set_y(stripLog,clockPage?288:298);
   unsigned ble=0,wifi=0;for(auto& c:contacts)if(c.used&&uint32_t(now-c.seen)<30000){if(c.ble)++ble;else ++wifi;}
   snprintf(v,sizeof(v),"BLE %u   WIFI %u",ble,wifi);lv_label_set_text(stripCounts,v);
   lv_label_set_text(stripLog,sdReady?(loggingEnabled?"SD LOG ON":"SD LOG OFF"):"NO SD CARD");
