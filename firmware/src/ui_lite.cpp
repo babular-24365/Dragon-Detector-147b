@@ -109,10 +109,8 @@ static void updateInfoStrip(uint32_t now){
   if(wallTime())snprintf(v,sizeof(v),"%02d:%02d",d.hour,d.minute);else strlcpy(v,"--:--",sizeof(v));
   lv_label_set_text(stripTime,v);
   // The Clock page already shows the time in its own design: drop it here and move the rest up.
-  const bool clockPage=litePage==LitePage::Clock,radarPage=litePage==LitePage::Radar;
-  // The Radar page fills the whole screen, so the strip is for the other pages only.
-  for(auto* o:{stripCounts,stripLog}){if(radarPage)lv_obj_add_flag(o,LV_OBJ_FLAG_HIDDEN);else lv_obj_clear_flag(o,LV_OBJ_FLAG_HIDDEN);}
-  if(clockPage||radarPage)lv_obj_add_flag(stripTime,LV_OBJ_FLAG_HIDDEN);else lv_obj_clear_flag(stripTime,LV_OBJ_FLAG_HIDDEN);
+  const bool clockPage=litePage==LitePage::Clock;
+  if(clockPage)lv_obj_add_flag(stripTime,LV_OBJ_FLAG_HIDDEN);else lv_obj_clear_flag(stripTime,LV_OBJ_FLAG_HIDDEN);
   lv_obj_set_y(stripCounts,clockPage?262:278);lv_obj_set_y(stripLog,clockPage?288:298);
   unsigned ble=0,wifi=0;for(auto& c:contacts)if(c.used&&uint32_t(now-c.seen)<30000){if(c.ble)++ble;else ++wifi;}
   snprintf(v,sizeof(v),"BLE %u   WIFI %u",ble,wifi);lv_label_set_text(stripCounts,v);
@@ -134,21 +132,13 @@ void uiBegin(){
 #endif
   root=lv_scr_act();lv_obj_clear_flag(root,LV_OBJ_FLAG_SCROLLABLE);lv_obj_set_style_bg_color(root,color(radarPalette(radarTheme).bottom),0);
   prepareLiteBackdrop(root);
-  radar=lv_obj_create(root);lv_obj_remove_style_all(radar);lv_obj_set_pos(radar,0,0);lv_obj_set_size(radar,SCREEN_WIDTH,SCREEN_HEIGHT);lv_obj_clear_flag(radar,LV_OBJ_FLAG_SCROLLABLE);lv_obj_clear_flag(radar,LV_OBJ_FLAG_CLICKABLE);
+  radar=lv_obj_create(root);lv_obj_remove_style_all(radar);lv_obj_set_pos(radar,0,0);lv_obj_set_size(radar,SCREEN_RES,SCREEN_RES);lv_obj_clear_flag(radar,LV_OBJ_FLAG_SCROLLABLE);lv_obj_clear_flag(radar,LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_event_cb(radar,radarDraw,LV_EVENT_DRAW_MAIN,nullptr);
   logo=lv_img_create(root);if(radarLogo(radarTheme))lv_img_set_src(logo,radarLogo(radarTheme));else lv_obj_add_flag(logo,LV_OBJ_FLAG_HIDDEN);lv_obj_align(logo,LV_ALIGN_TOP_MID,0,9);
-#ifdef BOARD_WAVESHARE_147B
-  // Oblong radar: status and activity at the top, theme name and alerts at the bottom of the oval.
-  status=text("STARTING RADIO",44,172,&lv_font_montserrat_10,radarPalette(radarTheme).text);
-  activity=text("",57,172,&lv_font_montserrat_10,themeUiColors(radarTheme).accent);
-  pageLabel=text("",296,172,&lv_font_montserrat_10,radarPalette(radarTheme).text);
-  notice=text("",280,160,&lv_font_montserrat_10,themeUiColors(radarTheme).ink);
-#else
   status=text("STARTING RADIO",44,184,&lv_font_montserrat_10,radarPalette(radarTheme).text);
   activity=text("",57,172,&lv_font_montserrat_10,themeUiColors(radarTheme).accent);
   pageLabel=text("",193,150,&lv_font_montserrat_10,radarPalette(radarTheme).text);
   notice=text("",207,132,&lv_font_montserrat_10,themeUiColors(radarTheme).ink);
-#endif
   lv_obj_set_height(notice,13);lv_obj_add_flag(activity,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(notice,LV_OBJ_FLAG_HIDDEN);
   createLitePages();
 #ifdef BOARD_WAVESHARE_147B

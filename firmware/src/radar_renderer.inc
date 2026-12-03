@@ -67,21 +67,8 @@ static const char* radarFamilyName(Family f){
 #endif
   switch(f){case Family::Axon:return "Axon / TASER";case Family::Meta:return "Camera glasses";case Family::Tracker:return "Find My / DULT";case Family::GoogleTag:return "Find Hub";case Family::Skimmer:return "Serial module";case Family::Camera:return "Camera vendor";case Family::Alpr:return "ALPR vendor";case Family::Drone:return "Drone RID";case Family::Deauth:return "Deauth burst";case Family::BleSpam:return "BLE burst";case Family::EvilTwin:return "SSID conflict";default:return dragon::familyName(f);}
 }
-#ifdef BOARD_WAVESHARE_147B
-// Oblong radar (1.47B Radar page): the field is an oval filling the 172 px the glass shows.
-// Centre and half-axes are in UI pixels; the glass shows columns 34..205.
-static constexpr int ObCX=SCREEN_WIDTH/2,ObCY=168,ObRX=80,ObRY=118;
-static void oblongPlot(float radius,float unitX,float unitY,int& x,int& y){
-  const float a=asinf(unitY<-1?-1:unitY>1?1:unitY),k=radius>=158.f?1.f:radius/158.f;
-  float px=cosf(a);if(unitX<0)px=-px;
-  x=ObCX+int(lroundf(px*k*ObRX));y=ObCY+int(lroundf(sinf(a)*k*ObRY));
-}
-#endif
 static dragon::RadarLabelBox radarLabelBox(unsigned slot){
-#ifdef BOARD_WAVESHARE_147B
-  // Four plates stacked in the visible columns: two above and two below the centre.
-  static const int ys[4]={64,106,214,256};return {45,ys[slot%4],150,36};
-#elif defined(BOARD_WAVESHARE_206)
+#ifdef BOARD_WAVESHARE_206
   const auto b=dragon::rectangularRadarLabel(slot,lv_disp_get_hor_res(nullptr),lv_disp_get_ver_res(nullptr));return {b.x,b.y,b.w,b.h};
 #else
   const auto b=dragon::radarLabelSlot(slot,RadarRenderLite);return {S(b.x),S(b.y),S(b.w),S(b.h)};
@@ -294,35 +281,6 @@ static void radarSweep(lv_draw_ctx_t* ctx){
 #ifdef BOARD_WAVESHARE_206
 #include "rectangular_draw.inc"
 #endif
-#ifdef BOARD_WAVESHARE_147B
-// Oblong field: background, a capsule-shaped field with four rings, and a cross.
-static void oblongField(lv_draw_ctx_t* ctx){
-  const auto& t=radarPalette(radarTheme);
-  lv_draw_rect_dsc_t d;lv_draw_rect_dsc_init(&d);d.bg_color=color(t.bottom);d.bg_opa=LV_OPA_COVER;
-  lv_area_t all{0,0,SCREEN_WIDTH-1,SCREEN_HEIGHT-1};lv_draw_rect(ctx,&d,&all);
-  d.radius=LV_RADIUS_CIRCLE;d.bg_color=color(t.top);
-  lv_area_t field{(lv_coord_t)(ObCX-ObRX),(lv_coord_t)(ObCY-ObRY),(lv_coord_t)(ObCX+ObRX),(lv_coord_t)(ObCY+ObRY)};lv_draw_rect(ctx,&d,&field);
-  d.bg_opa=LV_OPA_TRANSP;d.border_opa=LV_OPA_COVER;
-  for(int k=1;k<=4;++k){
-    const int rx=ObRX*k/4,ry=ObRY*k/4;
-    d.border_color=color(k==4?t.ring:t.grid);d.border_width=k==4?2:1;
-    lv_area_t a{(lv_coord_t)(ObCX-rx),(lv_coord_t)(ObCY-ry),(lv_coord_t)(ObCX+rx),(lv_coord_t)(ObCY+ry)};lv_draw_rect(ctx,&d,&a);
-  }
-  line(ctx,ObCX-ObRX,ObCY,ObCX+ObRX,ObCY,t.grid,1,160);line(ctx,ObCX,ObCY-ObRY,ObCX,ObCY+ObRY,t.grid,1,160);
-}
-// Sweep: a fading wedge whose tip runs along the oval.
-static void oblongSweep(lv_draw_ctx_t* ctx){
-  const auto& t=radarPalette(radarTheme);float dx=cosf(radarSweepAngle),dy=sinf(radarSweepAngle);
-  lv_draw_rect_dsc_t trail;lv_draw_rect_dsc_init(&trail);trail.bg_color=color(t.sweep);
-  constexpr float c=.998629535f,s=.052335956f;
-  for(int n=0;n<18;++n){
-    const float nx=dx*c+dy*s,ny=dy*c-dx*s;
-    lv_point_t wedge[]={{(lv_coord_t)ObCX,(lv_coord_t)ObCY},{(lv_coord_t)(ObCX+int(dx*ObRX)),(lv_coord_t)(ObCY+int(dy*ObRY))},{(lv_coord_t)(ObCX+int(nx*ObRX)),(lv_coord_t)(ObCY+int(ny*ObRY))}};
-    trail.bg_opa=58-n*3;lv_draw_triangle(ctx,&trail,wedge);dx=nx;dy=ny;
-  }
-  line(ctx,ObCX,ObCY,ObCX+int(cosf(radarSweepAngle)*ObRX),ObCY+int(sinf(radarSweepAngle)*ObRY),t.sweep,2,200);
-}
-#endif
 
 // ---- frame model ---------------------------------------------------------------
 // Time since a contact event. A repaint between frames paints with the last
@@ -363,9 +321,7 @@ static void radarFrame(uint32_t now){
   dotCount=0;
   for(unsigned k=0;k<unsigned(radarCount);++k){int i=radarOrder[k];auto& c=contacts[i];if(!radarVisible(c,now))continue;
     float target=c.signal.count?dragon::radarRadius(c.signal.smooth):158.f;if(!c.plotRadius)c.plotRadius=target;else if(!(radarHasSelection&&contactKey(c)==radarSelectedKey))c.plotRadius+=(target-c.plotRadius)*.35f;
-    #ifdef BOARD_WAVESHARE_147B
-    {int ox,oy;oblongPlot(c.plotRadius,c.radarX,c.radarY,ox,oy);dots[dotCount++]={ox,oy,i,contactKey(c)};}
-#elif defined(BOARD_WAVESHARE_206)
+    #ifdef BOARD_WAVESHARE_206
     const auto plot=dragon::rectangularRadarPoint(c.plotRadius,c.radarX,c.radarY,lv_disp_get_hor_res(nullptr),lv_disp_get_ver_res(nullptr));dots[dotCount++]={plot.x,plot.y,i,contactKey(c)};
 #else
     auto plot=dragon::radarPlotPoint(c.plotRadius,c.radarX,c.radarY);dots[dotCount++]={S(plot.x),S(plot.y),i,contactKey(c)};
@@ -381,7 +337,7 @@ static void radarFrame(uint32_t now){
   dragon::RadarPoint points[RadarRenderLabelLimit];uint8_t preferred[RadarRenderLabelLimit];
   static dragon::DeviceKey labelKeys[RadarRenderLabelLimit];static uint8_t slots[RadarRenderLabelLimit];static unsigned priorCount=0;
   for(unsigned j=0;j<labelCount;++j){auto& dot=dots[labels[j]];points[j]={dot.x*360/SCREEN_RES,dot.y*360/SCREEN_RES};preferred[j]=255;for(unsigned k=0;k<priorCount;++k)if(labelKeys[k]==dot.key)preferred[j]=slots[k];}
-  #if defined(BOARD_WAVESHARE_206)||defined(BOARD_WAVESHARE_147B)
+  #ifdef BOARD_WAVESHARE_206
   unsigned used=0;
   for(unsigned j=0;j<labelCount;++j){int best=-1;long cost=LONG_MAX;const auto& dot=dots[labels[j]];
     for(unsigned k=0;k<RadarRenderLabelLimit;++k)if(!(used&(1u<<k))){auto b=radarLabelBox(k);int dx=dot.x-constrain(dot.x,b.x,b.x+b.w),dy=dot.y-constrain(dot.y,b.y,b.y+b.h);long next=dx*dx+dy*dy-(preferred[j]==k?800:0);if(next<cost){cost=next;best=k;}}
@@ -526,9 +482,7 @@ static void radarDraw(lv_event_t* e){
   if(!radarFrameRefresh){const auto* c=ctx->clip_area;radarOffFrame.add(dragon::radarRect(c->x1,c->y1,c->x2,c->y2),SCREEN_RES);}
 #endif
   if(radarFrameBuilt!=now)radarFrame(now); // first paint after a page build
-#ifdef BOARD_WAVESHARE_147B
-  oblongField(ctx);oblongSweep(ctx);
-#elif defined(BOARD_WAVESHARE_206)
+#ifdef BOARD_WAVESHARE_206
   rectangularRadarField(ctx,now);
 #else
 #ifdef RADAR_BACKDROP
@@ -561,9 +515,7 @@ static void radarDraw(lv_event_t* e){
 #ifndef BOARD_RADAR_LITE
   if(radarCenterBreathes()&&!radarTouchesClip(ctx,radarCenterBounds()))return;
 #endif
-#ifdef BOARD_WAVESHARE_147B
-  disc(ctx,ObCX,ObCY,3,theme.sweep);
-#elif !defined(BOARD_WAVESHARE_206)
+#ifndef BOARD_WAVESHARE_206
   radarCenter(ctx,theme,now);
 #endif
 }
