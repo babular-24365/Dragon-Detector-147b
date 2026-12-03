@@ -136,7 +136,11 @@ static void createLitePages(){
   pageValue=text("",95,190,&lv_font_montserrat_22,0xffffff);
   lv_label_set_long_mode(pageValue,LV_LABEL_LONG_WRAP);
   pageSub=text("",171,174,&lv_font_montserrat_10,0xffffff);lv_label_set_long_mode(pageSub,LV_LABEL_LONG_WRAP);
+#ifdef BOARD_WAVESHARE_147B
+  pageHint=text("TAP THEME / HOLD PAGE",306,150,&lv_font_montserrat_8,0xffffff);
+#else
   pageHint=text("TAP THEME / HOLD PAGE",211,144,&lv_font_montserrat_8,0xffffff);
+#endif
   setLitePage(LitePage::Radar);
 }
 static void updateLitePage(){
