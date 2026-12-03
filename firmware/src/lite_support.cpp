@@ -20,7 +20,11 @@ bool audioReady(){return false;}
 bool audioCommand(const String&){return false;}
 AppAudioStatus audioStatus(){AppAudioStatus s;s.volume=0;strlcpy(s.message,"Lite / no audio hardware",sizeof(s.message));return s;}
 #endif
-#ifndef BOARD_WAVESHARE_147B
+#ifdef BOARD_WAVESHARE_147B
+// badge.cpp shows this when no badge has been uploaded yet. The Lite profiles compile out the
+// stock artwork, so this board starts with a black badge page until Badge Mode gets a file.
+bool badgeStockPixels(uint8_t* output,size_t bytes){if(!output)return false;memset(output,0,bytes);return true;}
+#else
 void badgeInit(){} void badgeLoop(){} void badgeUnload(){} void badgeView(void*){}
 bool badgeCommand(const String& c){if(c!="badge info")return false;Serial.println("BADGE_INFO " DRAGON_VERSION " 240 LITE " BOARD_NAME);return true;}
 #endif
