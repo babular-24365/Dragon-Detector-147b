@@ -16,7 +16,7 @@ struct Received {uint8_t from[6];int8_t rssi;uint8_t length;uint8_t data[ESP_NOW
 // stops (PSRAM where the board has it), so a board that never runs a node keeps
 // all of its internal RAM. Only the small receive queue stays once created,
 // because the Wi-Fi task may still be finishing a callback as ESP-NOW stops.
-#ifdef BOARD_M5DIAL
+#if defined(BOARD_M5DIAL)||defined(BOARD_WAVESHARE_147C6)
 constexpr unsigned ReceiveDepth=8;
 constexpr size_t SeenEntries=2048;         // internal RAM while running: 16 KB
 constexpr uint32_t NodeMemory=MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT;

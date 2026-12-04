@@ -36183,7 +36183,7 @@ static const uint8_t watch_skull_dagnazty_dark_pixels[]={
 #endif
 #endif
 struct PackedThemeLogo {lv_img_dsc_t* image; const uint8_t* bytes; size_t length;
-#ifdef BOARD_M5DIAL
+#if defined(BOARD_M5DIAL)||defined(BOARD_WAVESHARE_147C6)
 unsigned format=image->header.cf;
 #endif
 };
@@ -36320,7 +36320,7 @@ static const PackedThemeLogo packedThemeLogos[]={
 {&watch_skull_dagnazty_dark,watch_skull_dagnazty_dark_pixels,sizeof(watch_skull_dagnazty_dark_pixels)},
 #endif
 };
-#ifdef BOARD_M5DIAL
+#if defined(BOARD_M5DIAL)||defined(BOARD_WAVESHARE_147C6)
 #include "dial_art_decoder.inc"
 #else
 // Decode once into PSRAM, retaining the exact indexed pixels and palette.

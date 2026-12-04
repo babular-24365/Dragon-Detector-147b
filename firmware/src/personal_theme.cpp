@@ -6,7 +6,7 @@
 #include "flash_budget.h"
 #include <LittleFS.h>
 
-#ifdef BOARD_M5DIAL
+#if defined(BOARD_M5DIAL)||defined(BOARD_WAVESHARE_147C6)
 bool personalThemeReady(){return false;}
 const dragon::PersonalTheme& personalTheme(){static dragon::PersonalTheme value;return value;}
 const dragon::UiPalette& themeUiColors(unsigned i){return dragon::UiPalettes[dragon::uiThemeIndex(i)];}

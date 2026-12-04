@@ -3,6 +3,8 @@
 
 #if defined(BOARD_WAVESHARE_P4_KNOB)
 #define BTN_PIN 35
+#elif defined(BOARD_WAVESHARE_147C6)
+#define BTN_PIN 9   // BOOT button on every ESP32-C6
 #else
 #define BTN_PIN 0
 #endif
@@ -249,6 +251,21 @@
 #endif
 #define LCD_147B_CROP_X 34     // UI column shown at the glass's left edge: (240-172)/2
 #define LCD_147B_TOP 0        // the UI starts at the top of the glass (the info strip fills the rows below it)
+#elif defined(BOARD_WAVESHARE_147C6)
+// Waveshare ESP32-C6-LCD-1.47: same ST7789 172x320 glass as the 1.47B, but ESP32-C6 with 4 MB flash,
+// 512 KB RAM and no PSRAM, so it runs the small-memory profile that the M5 Dial uses.
+// Pins from Waveshare's docs; confirmed with the hello147c6 screen test.
+#define BOARD_NAME "Waveshare ESP32-C6-LCD-1.47"
+#define SCREEN_RES 240
+#define SCREEN_WIDTH 240
+#define SCREEN_HEIGHT 320
+#define BOARD_HAS_AUDIO 0
+#define BOARD_HAS_SD 0   // the card is on the LCD's SPI bus (CS 4); added after the display runs
+#define LITE_BACKLIGHT 22
+#define LCD_147B_PANEL_W 172
+#define LCD_147B_PANEL_H 320
+#define LCD_147B_CROP_X 34
+#define LCD_147B_TOP 0
 #elif defined(BOARD_RADAR_LITE)
 #define BOARD_NAME "Waveshare ESP32-S3-LCD-1.28 Lite"
 #define SCREEN_RES 240

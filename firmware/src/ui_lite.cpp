@@ -27,7 +27,7 @@ static lv_img_dsc_t liteBackdrop;
 // Repaint instrument geometry only at startup or theme changes. Keep the internal display tile free
 // for moving content; this cache costs 115 KB of the otherwise idle PSRAM.
 static void prepareLiteBackdrop(lv_obj_t* root){
-#ifdef BOARD_M5DIAL
+#if defined(BOARD_M5DIAL)||defined(BOARD_WAVESHARE_147C6)
   return; // Draw geometry directly; no 115KB backdrop on a board without PSRAM.
 #endif
   static auto* pixels=(lv_color_t*)heap_caps_malloc(SCREEN_RES*SCREEN_RES*sizeof(lv_color_t),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
@@ -90,7 +90,7 @@ static void refreshLiteTheme();
 static void dialPageChanged();
 #endif
 #include "lite_pages.inc"
-#ifdef BOARD_WAVESHARE_147B
+#if defined(BOARD_WAVESHARE_147B)||defined(BOARD_WAVESHARE_147C6)
 // Rows 240..319 of the 240x320 screen: a native strip under the Lite radar square.
 // Everything sits in columns 34..205, the part the 172 px glass shows.
 static lv_obj_t *stripTime,*stripCounts,*stripLog;
@@ -141,7 +141,7 @@ void uiBegin(){
   notice=text("",207,132,&lv_font_montserrat_10,themeUiColors(radarTheme).ink);
   lv_obj_set_height(notice,13);lv_obj_add_flag(activity,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(notice,LV_OBJ_FLAG_HIDDEN);
   createLitePages();
-#ifdef BOARD_WAVESHARE_147B
+#if defined(BOARD_WAVESHARE_147B)||defined(BOARD_WAVESHARE_147C6)
   createInfoStrip();
 #endif
 #ifdef BOARD_M5DIAL
@@ -176,7 +176,7 @@ void uiLoop(){
     lv_label_set_text(pageLabel,value);
     }
     updateLitePage();
-#ifdef BOARD_WAVESHARE_147B
+#if defined(BOARD_WAVESHARE_147B)||defined(BOARD_WAVESHARE_147C6)
     updateInfoStrip(now);
 #endif
 #ifdef BOARD_M5DIAL

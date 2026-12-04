@@ -123,7 +123,7 @@ static void radarField(lv_draw_ctx_t* ctx,uint32_t now){
   if(liteBackdrop.data){lv_draw_img_dsc_t d;lv_draw_img_dsc_init(&d);lv_area_t a{0,0,SCREEN_RES-1,SCREEN_RES-1};lv_draw_img(ctx,&d,&a,&liteBackdrop);}
   else {
     disc(ctx,CENTER,CENTER,S(178),theme.bottom);
-#ifdef BOARD_M5DIAL
+#if defined(BOARD_M5DIAL)||defined(BOARD_WAVESHARE_147C6)
     lv_point_t center{CENTER,CENTER};auto grid=arc;grid.color=color(theme.grid);grid.width=1;grid.opa=160;
     for(int radius:{30,60,90})lv_draw_arc(ctx,&grid,&center,radius,0,359);
     line(ctx,20,120,220,120,theme.grid,1,130);line(ctx,120,65,120,181,theme.grid,1,130);
@@ -263,7 +263,7 @@ static void radarSweep(lv_draw_ctx_t* ctx){
   else {
   float dx=cosf(angle),dy=sinf(angle);
   lv_draw_rect_dsc_t trail;lv_draw_rect_dsc_init(&trail);trail.bg_color=color(theme.sweep);
-#ifdef BOARD_M5DIAL
+#if defined(BOARD_M5DIAL)||defined(BOARD_WAVESHARE_147C6)
   constexpr int sweepSlices=9,fadeStep=6;constexpr float sweepCos=.994521895f,sweepSin=.104528463f;
 #else
   constexpr int sweepSlices=18,fadeStep=3;constexpr float sweepCos=.998629535f,sweepSin=.052335956f;

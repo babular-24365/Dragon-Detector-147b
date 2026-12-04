@@ -84,7 +84,7 @@ uint8_t wifiChannel=1,channelLock=0;
 struct Observation { uint32_t at; uint64_t us; uint16_t len,original,advLength; int8_t rssi; uint8_t channel,kind,addressType,mac[6]; uint8_t data[1024]; };
 static std::atomic<bool> wardriveScanning{false};
 static std::atomic<uint32_t> drops{0},axonDrops{0},axonQueued{0};
-#ifdef BOARD_M5DIAL
+#if defined(BOARD_M5DIAL)||defined(BOARD_WAVESHARE_147C6)
 static constexpr unsigned QUEUE_SIZE=16;
 static constexpr unsigned AXON_RESERVE=4;
 #else
@@ -400,7 +400,7 @@ static void process(const Observation& o){
 }
 void radioBegin(){
   observations=(Observation*)
-#ifdef BOARD_M5DIAL
+#if defined(BOARD_M5DIAL)||defined(BOARD_WAVESHARE_147C6)
     malloc(QUEUE_SIZE*sizeof(Observation));
 #else
     ps_malloc(QUEUE_SIZE*sizeof(Observation));
@@ -425,7 +425,7 @@ void radioBegin(){
   if(eventResult!=ESP_OK&&eventResult!=ESP_ERR_INVALID_STATE){radioEnabled=false;addAlert("Wi-Fi event loop failed",esp_err_to_name(eventResult));return;}
 #endif
   wifi_init_config_t cfg=WIFI_INIT_CONFIG_DEFAULT();
-#ifdef BOARD_M5DIAL
+#if defined(BOARD_M5DIAL)||defined(BOARD_WAVESHARE_147C6)
   cfg.static_rx_buf_num=4;cfg.dynamic_rx_buf_num=8;cfg.tx_buf_type=1;
   cfg.dynamic_tx_buf_num=8;cfg.cache_tx_buf_num=8;cfg.rx_ba_win=4;
 #endif

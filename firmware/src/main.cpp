@@ -366,7 +366,7 @@ void setup(){
   previousCaptureStage=captureTrace[0]==CAPTURE_TRACE_MAGIC?captureTrace[1]:0;
   Serial.printf("PREVIOUS_CAPTURE stage=%lu reset=%d\n",previousCaptureStage,esp_reset_reason());captureStage(0);
   Serial.printf("Flash=%u PSRAM=%u reset=%d\n",ESP.getFlashChipSize(),ESP.getPsramSize(),esp_reset_reason());
-#if defined(BOARD_M5DIAL)
+#if defined(BOARD_M5DIAL)||defined(BOARD_WAVESHARE_147C6)
   constexpr unsigned minimumPsram=0;
 #elif defined(BOARD_RADAR_LITE)
   constexpr unsigned minimumPsram=2*1024*1024;
@@ -375,7 +375,7 @@ void setup(){
 #endif
   if(ESP.getPsramSize()<minimumPsram){Serial.println("FATAL: insufficient PSRAM for board profile");while(true)delay(100);}
   contacts.data=(Contact*)
-#ifdef BOARD_M5DIAL
+#if defined(BOARD_M5DIAL)||defined(BOARD_WAVESHARE_147C6)
     malloc(MAX_CONTACTS*sizeof(Contact));
 #else
     ps_malloc(MAX_CONTACTS*sizeof(Contact));

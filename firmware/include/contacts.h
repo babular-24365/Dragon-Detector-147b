@@ -20,7 +20,7 @@ struct Contact {
   dragon::DroneInfo drone;dragon::SignalHistory trace;
   uint32_t historyAt=0;dragon::Family historyFamily=dragon::Family::Count;
 };
-#ifdef BOARD_M5DIAL
+#if defined(BOARD_M5DIAL)||defined(BOARD_WAVESHARE_147C6)
 constexpr size_t MAX_CONTACTS=32;
 #else
 constexpr size_t MAX_CONTACTS=384;
