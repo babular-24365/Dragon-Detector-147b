@@ -29,3 +29,8 @@ web/betas/
 web/guides/
 /config.txt
 /wardriver.cfg
+
+# Personal themes, badges and add-on packs for the Waveshare 1.47B port (kept out of the repository).
+*.ddtheme
+*.ddb
+DD Addons/

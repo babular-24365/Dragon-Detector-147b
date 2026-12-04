@@ -241,10 +241,11 @@
 #define SCREEN_HEIGHT 320
 #define LCD_147B_PANEL_W 172
 #define LCD_147B_PANEL_H 320
-// Extra columns the adapter adds to every write. Set in platformio.ini (-DLCD_147B_OFFSET_X=n):
-// picture too far right with junk on the left -> lower it; too far left with junk on the right -> raise it.
+// Extra columns the adapter adds to every write. 0 is right for the TFT_eSPI driver on this panel
+// (checked on hardware); to retune, set -DLCD_147B_OFFSET_X=n in platformio.ini: picture too far
+// right with junk on the left -> lower it; too far left with junk on the right -> raise it.
 #ifndef LCD_147B_OFFSET_X
-#define LCD_147B_OFFSET_X 34
+#define LCD_147B_OFFSET_X 0
 #endif
 #define LCD_147B_CROP_X 34     // UI column shown at the glass's left edge: (240-172)/2
 #define LCD_147B_TOP 0        // the UI starts at the top of the glass (the info strip fills the rows below it)
