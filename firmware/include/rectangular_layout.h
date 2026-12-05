@@ -6,7 +6,12 @@ namespace dragon {
 struct PanelPoint { int x,y; };
 struct PanelBox { int x,y,w,h; };
 // Native bounds are supplied after rotation; no circular safe area is applied.
+#ifdef LITE_RECT_RADAR
+// 1.47 glass: only columns 34..205 of the 240-wide frame are visible, and the radar page is the top 240 rows.
+inline PanelBox rectangularRadarField(int,int){return {52,16,136,208};}
+#else
 inline PanelBox rectangularRadarField(int width,int height){return {16,98,width-32,height-208};}
+#endif
 inline PanelPoint rectangularRadarPoint(float radius,float ux,float uy,int width,int height){
   const auto b=rectangularRadarField(width,height);
   const float largest=std::max(std::abs(ux),std::abs(uy));
