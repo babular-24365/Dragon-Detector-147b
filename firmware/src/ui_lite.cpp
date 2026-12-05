@@ -127,7 +127,7 @@ void uiBegin(){
   #define UI_CHK(tag) do{}while(0)
 #endif
   UI_CHK("enter");
-  #ifndef BOARD_M5DIAL
+  #if !defined(BOARD_M5DIAL)&&!defined(BOARD_WAVESHARE_147C6)
   if(!prepareThemeLogos())Serial.println("THEME_LOGOS PSRAM allocation failed / fallback logos");
   #endif
   UI_CHK("logos");
@@ -136,8 +136,8 @@ void uiBegin(){
   if(prefsReady){unsigned saved=litePrefs.getUChar("theme",1);radarTheme=savedRadarTheme(saved);if(radarTheme!=saved)litePrefs.putUChar("theme",radarTheme);}
   candidatesOnly=true;radarRecent=true;scr_lvgl_init();
   UI_CHK("lvgl");
-#ifdef BOARD_M5DIAL
-  prepareThemeLogos();
+#if defined(BOARD_M5DIAL)||defined(BOARD_WAVESHARE_147C6)
+  prepareThemeLogos(); // decoder registers with LVGL, so it must follow lv_init
 #endif
   root=lv_scr_act();lv_obj_clear_flag(root,LV_OBJ_FLAG_SCROLLABLE);lv_obj_set_style_bg_color(root,color(radarPalette(radarTheme).bottom),0);
   prepareLiteBackdrop(root);
