@@ -11,7 +11,15 @@ bool personalThemeReady(){return false;}
 const dragon::PersonalTheme& personalTheme(){static dragon::PersonalTheme value;return value;}
 const dragon::UiPalette& themeUiColors(unsigned i){return dragon::UiPalettes[dragon::uiThemeIndex(i)];}
 const lv_img_dsc_t* personalThemeLogo(bool){return nullptr;}
-void personalThemeBegin(){LittleFS.begin(false,"/littlefs",2,"spiffs");}
+void personalThemeBegin(){
+#ifdef BOARD_WAVESHARE_147C6
+  // Fresh C6 boards have an unformatted storage partition; a failed mount of a blank one corrupts the heap,
+  // so format on first use instead of leaving a half-registered file system behind.
+  LittleFS.begin(true,"/littlefs",2,"spiffs");
+#else
+  LittleFS.begin(false,"/littlefs",2,"spiffs");
+#endif
+}
 bool personalThemeCommand(const String& c){if(!c.startsWith("theme "))return false;Serial.println("THEME_ERROR personal uploads unavailable on Dial beta");return true;}
 #else
 namespace {
