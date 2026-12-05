@@ -260,7 +260,10 @@
 #define SCREEN_WIDTH 240
 #define SCREEN_HEIGHT 320
 #define BOARD_HAS_AUDIO 0
-#define BOARD_HAS_SD 0   // the card is on the LCD's SPI bus (CS 4); added after the display runs
+#define BOARD_HAS_SD 1   // TF card on the LCD's SPI bus: SCK 7, MOSI 6 shared with the display, MISO 5, CS 4
+#define BOARD_SD_SPI 1
+#define C6_SD_CS 4
+#define C6_SD_MISO 5
 #define LITE_BACKLIGHT 22
 #define LCD_147B_PANEL_W 172
 #define LCD_147B_PANEL_H 320

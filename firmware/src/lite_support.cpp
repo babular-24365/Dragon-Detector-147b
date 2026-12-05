@@ -50,7 +50,7 @@ bool wearableCommand(const String& c){
  if(c=="clock hardware"){Serial.println("CLOCK_HARDWARE detected=0 valid=0 epoch=0");return true;}
  if(c=="clock status"){Serial.printf("CLOCK_STATUS rtc=0 valid=%u epoch=%lu offset=%d\n",wallTime()!=0,wallTime(),clockOffsetMinutes);return true;}
 #endif
- #if defined(BOARD_WAVESHARE_147B)
+ #if defined(BOARD_WAVESHARE_147B)||defined(BOARD_WAVESHARE_147C6)
  if(c=="log on"||c=="log off"){if(!sdReady){Serial.println("LOG_ERROR no card");return true;}loggingEnabled=c=="log on";Serial.println("LOG_OK");return true;}
  if(c=="log status"){Serial.printf("LOG_STATUS card=%u logging=%u session=%s\n",sdReady,loggingEnabled,sdReady?sessionPath.c_str():"-");return true;}
 #endif

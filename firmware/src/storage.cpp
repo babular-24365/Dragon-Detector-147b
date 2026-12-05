@@ -77,7 +77,7 @@ static void mount(){
 #endif
   if(!mounted){Serial.println("SD: not mounted; insert FAT32 card and restart");return;}
   prepareCard();
-#ifdef BOARD_WAVESHARE_147B
+#if defined(BOARD_WAVESHARE_147B)||defined(BOARD_WAVESHARE_147C6)
   // This board has no touch menu to switch logging on, so it starts on; `log off` over USB stops it.
   loggingEnabled=sdReady;
 #endif

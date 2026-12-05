@@ -9,6 +9,8 @@
 #include <lvgl.h>
 #include <esp_heap_caps.h>
 #include <string.h>
+#include <SPI.h>
+#include <SD.h>
 #include "lite_button.h"
 class C6Panel : public lgfx::LGFX_Device {
   lgfx::Panel_ST7789 panel;
@@ -18,7 +20,7 @@ public:
     {auto c=bus.config();c.spi_host=SPI2_HOST;c.spi_mode=0;c.freq_write=40000000;c.freq_read=16000000;c.spi_3wire=true;c.use_lock=true;
      c.dma_channel=SPI_DMA_CH_AUTO;c.pin_sclk=7;c.pin_mosi=6;c.pin_miso=-1;c.pin_dc=15;bus.config(c);panel.setBus(&bus);}
     {auto c=panel.config();c.pin_cs=14;c.pin_rst=21;c.pin_busy=-1;c.panel_width=LCD_147B_PANEL_W;c.panel_height=LCD_147B_PANEL_H;
-     c.offset_x=34;c.offset_y=0;c.invert=true;c.rgb_order=false;c.readable=false;c.bus_shared=false;panel.config(c);}
+     c.offset_x=34;c.offset_y=0;c.invert=true;c.rgb_order=false;c.readable=false;c.bus_shared=true;panel.config(c);}
     setPanel(&panel);
   }
 };
@@ -28,6 +30,13 @@ static lv_disp_drv_t displayDriver;
 static dragon::LiteButton themeButton;
 static uint16_t* cropBuffer=nullptr;
 extern void liteButtonEvent(dragon::LitePress);
+// Arduino SPI on the same host and pins as the display; the display re-programs the bus before every write.
+static SPIClass cardSpi(FSPI);
+bool boardMountCard(){
+  pinMode(C6_SD_CS,OUTPUT);digitalWrite(C6_SD_CS,HIGH);
+  cardSpi.begin(7,C6_SD_MISO,6,C6_SD_CS);
+  return SD.begin(C6_SD_CS,cardSpi,10000000,"/sdcard",12,false);
+}
 void boardBegin(){pinMode(BTN_PIN,INPUT_PULLUP);}
 void boardLoop(){auto event=themeButton.update(digitalRead(BTN_PIN)==LOW,millis());if(event!=dragon::LitePress::None)liteButtonEvent(event);}
 void set_brightness(uint8_t){digitalWrite(LITE_BACKLIGHT,HIGH);}
@@ -51,7 +60,10 @@ void scr_lvgl_init(){
       const uint16_t* source=reinterpret_cast<const uint16_t*>(pixels);
       for(int row=0;row<h;++row)memcpy(cropBuffer+size_t(row)*w,source+size_t(row)*stride+(x1-area->x1),size_t(w)*sizeof(uint16_t));
       // LVGL is built with LV_COLOR_16_SWAP, so the pixels are already big-endian RGB565.
+      // The TF card shares SCK and MOSI with the glass: hold the card mutex while the display owns the bus.
+      const bool locked=sdMutex&&xSemaphoreTake(sdMutex,portMAX_DELAY)==pdTRUE;
       lcd.startWrite();lcd.pushImage(x1-LCD_147B_CROP_X,area->y1+LCD_147B_TOP,w,h,reinterpret_cast<const lgfx::swap565_t*>(cropBuffer));lcd.endWrite();
+      if(locked)xSemaphoreGive(sdMutex);
     }
     lv_disp_flush_ready(driver);
   };
