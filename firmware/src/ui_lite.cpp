@@ -121,12 +121,21 @@ static void updateInfoStrip(uint32_t now){
 #include "dial_ui.inc"
 #endif
 void uiBegin(){
+#ifdef BOARD_WAVESHARE_147C6
+  #define UI_CHK(tag) do{Serial.printf("UICHK %s %s\n",tag,heap_caps_check_integrity_all(true)?"ok":"CORRUPT");Serial.flush();}while(0)
+#else
+  #define UI_CHK(tag) do{}while(0)
+#endif
+  UI_CHK("enter");
   #ifndef BOARD_M5DIAL
   if(!prepareThemeLogos())Serial.println("THEME_LOGOS PSRAM allocation failed / fallback logos");
   #endif
+  UI_CHK("logos");
   prefsReady=litePrefs.begin("lite-ui",false);
+  UI_CHK("prefs");
   if(prefsReady){unsigned saved=litePrefs.getUChar("theme",1);radarTheme=savedRadarTheme(saved);if(radarTheme!=saved)litePrefs.putUChar("theme",radarTheme);}
   candidatesOnly=true;radarRecent=true;scr_lvgl_init();
+  UI_CHK("lvgl");
 #ifdef BOARD_M5DIAL
   prepareThemeLogos();
 #endif

@@ -1,3 +1,4 @@
+#include <esp_heap_caps.h>
 #include "sd_resources.h"
 #include "badusb.h"
 #include "badusb_mode.h"
@@ -382,7 +383,13 @@ void setup(){
 #endif
   if(!contacts.data){Serial.println("FATAL: contact storage allocation failed");while(true)delay(100);}
   for(size_t i=0;i<MAX_CONTACTS;++i)new(&contacts[i]) Contact{};
+#ifdef BOARD_WAVESHARE_147C6
+  // Bring-up diagnostics: report which boot step first leaves the heap damaged.
+  #define DD_HEAPCHK(tag) do{Serial.printf("HEAPCHK %s %s free=%u\n",tag,heap_caps_check_integrity_all(true)?"ok":"CORRUPT",(unsigned)ESP.getFreeHeap());Serial.flush();}while(0)
+  DD_HEAPCHK("start");runSelfTests();DD_HEAPCHK("selftest");boardBegin();DD_HEAPCHK("board");personalThemeBegin();DD_HEAPCHK("theme");uiBegin();DD_HEAPCHK("ui");wearableBegin();
+#else
   runSelfTests();boardBegin();personalThemeBegin();uiBegin();wearableBegin();
+#endif
 #ifdef BOARD_WAVESHARE_P4_KNOB
   lv_refr_now(nullptr);
   storageBegin();radioBegin();p4TransportBootWindow();
