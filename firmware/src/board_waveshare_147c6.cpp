@@ -32,12 +32,16 @@ static uint16_t* cropBuffer=nullptr;
 extern void liteButtonEvent(dragon::LitePress);
 // Arduino SPI on the same host and pins as the display; the display re-programs the bus before every write.
 static SPIClass cardSpi(FSPI);
-bool boardMountCard(){
+static bool cardMountedEarly=false;
+static bool mountCardNow(){
   pinMode(C6_SD_CS,OUTPUT);digitalWrite(C6_SD_CS,HIGH);
-  cardSpi.begin(7,C6_SD_MISO,6,C6_SD_CS);
-  return SD.begin(C6_SD_CS,cardSpi,10000000,"/sdcard",12,false);
+  pinMode(14,OUTPUT);digitalWrite(14,HIGH); // display chip select off while the card is set up
+  cardSpi.begin(7,C6_SD_MISO,6,-1);gpio_pullup_en(GPIO_NUM_5);
+  return SD.begin(C6_SD_CS,cardSpi,4000000,"/sdcard",12,false);
 }
-void boardBegin(){pinMode(BTN_PIN,INPUT_PULLUP);}
+// The card is mounted before the display claims the bus, the same order as the stand-alone card test.
+bool boardMountCard(){return cardMountedEarly||mountCardNow();}
+void boardBegin(){pinMode(BTN_PIN,INPUT_PULLUP);cardMountedEarly=mountCardNow();Serial.printf("SD early mount: %s\n",cardMountedEarly?"ok":"failed");}
 void boardLoop(){auto event=themeButton.update(digitalRead(BTN_PIN)==LOW,millis());if(event!=dragon::LitePress::None)liteButtonEvent(event);}
 void set_brightness(uint8_t){digitalWrite(LITE_BACKLIGHT,HIGH);}
 void scr_lvgl_init(){
