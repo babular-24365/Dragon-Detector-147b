@@ -35,6 +35,24 @@ static void liteHand(lv_draw_ctx_t* ctx,float angle,float length,uint32_t rgb,bo
   stroke(-10,0,length,0,pick?3:4,rgb);
   if(pick){stroke(-9,0,length*.4f,0,7,0x677684);stroke(-8,-1,length*.4f,-1,2,0xd6dce1);stroke(length-8,0,length,-4,3,rgb);}
 }
+#ifdef LITE_RECT_CLOCK
+#include "rectangular_layout.h"
+// The glass shows 172 of the 240 columns: centre (120,120), half sizes 84 x 116.
+static lv_point_t liteRay(float turns,int inset,float reach=1.f){
+  const auto r=dragon::rectangularRay(turns,120,120,int((84-inset)*reach),int((116-inset)*reach));
+  return {lv_coord_t(r.x),lv_coord_t(r.y)};
+}
+static void liteRectFrame(lv_draw_ctx_t* ctx,uint32_t edge,uint32_t fill){
+  lv_draw_rect_dsc_t d;lv_draw_rect_dsc_init(&d);
+  d.radius=16;d.bg_color=color(edge);lv_area_t a{34,1,205,238};lv_draw_rect(ctx,&d,&a);
+  d.radius=14;d.bg_color=color(fill);lv_area_t b{36,3,203,236};lv_draw_rect(ctx,&d,&b);
+}
+static void liteRectHand(lv_draw_ctx_t* ctx,float turns,float reach,uint32_t rgb,bool pick,int width){
+  const lv_point_t tip=liteRay(turns,0,reach);
+  line(ctx,120,120,tip.x,tip.y,rgb,pick?3:width);
+  if(pick){const lv_point_t mid=liteRay(turns,0,reach*.4f);line(ctx,120,120,mid.x,mid.y,0x677684,7);line(ctx,120,120,mid.x,mid.y,0xd6dce1,2);}
+}
+#endif
 static void litePageDraw(lv_event_t* e){
   auto* ctx=lv_event_get_draw_ctx(e);const auto& p=themeUiColors(radarTheme);
   if(litePage==LitePage::Clock&&radarTheme==LawLockToolsTheme){lltWatch(ctx,clockFrame,clockValid);return;}
@@ -61,6 +79,11 @@ static void litePageDraw(lv_event_t* e){
     if(radarTheme==31){capsuleWatch(ctx,clockFrame,clockValid);return;}
     if(radarTheme==29){themeArtwork(ctx,watch_logo_hackazillarex,90);dinoRun(ctx,radarFrameAt);return;}
     if(radarTheme==30){themeArtwork(ctx,watch_logo_m33k,68);cyberRim(ctx,radarFrameAt,clockValid?clockFrame.second:-1);return;}
+#ifdef LITE_RECT_CLOCK
+    liteRectFrame(ctx,p.border,p.bg);
+    for(int i=0;i<60;++i){auto a=liteRay(i/60.f,i%5?10:16),b=liteRay(i/60.f,4);line(ctx,a.x,a.y,b.x,b.y,i%5?p.border:p.accent,i%5?1:2);}
+    for(int i:{3,6,9,12}){auto at=liteRay(i/12.f,30);char n[4];snprintf(n,sizeof(n),"%d",i);pageText(ctx,n,at.x-12,at.y-7,24,p.muted);}
+#else
     for(int i=0;i<60;++i){float a=i*.104719755f;int r=i%5?91:86;line(ctx,120+sinf(a)*r,120-cosf(a)*r,120+sinf(a)*96,120-cosf(a)*96,i%5?p.border:p.accent,i%5?1:2);}
     for(int i:{3,6,9}){
 #ifdef BOARD_M5DIAL
@@ -68,15 +91,22 @@ static void litePageDraw(lv_event_t* e){
 #endif
       float a=i*.523598776f;char n[4];snprintf(n,sizeof(n),"%d",i);pageText(ctx,n,108+sinf(a)*76,115-cosf(a)*76,24,p.muted);
     }
+#endif
     if(radarTheme==13){for(int side:{-1,1}){line(ctx,120+side*7,82,120+side*27,72,0x6f289b,8);line(ctx,120+side*7,82,120+side*27,72,0xefceff,3);}}
     if(radarTheme==24)pageText(ctx,"(o..o) /||||\\",78,76,84,p.accent);
     if(radarTheme==28)locksportPinRim(ctx,uint64_t(clockFrame.second)*1000000+(millis()%1000)*1000);
     if(clockValid){
       const float seconds=clockFrame.second,minutes=clockFrame.minute+seconds/60.f,hours=clockFrame.hour%12+minutes/60.f;
       bool picks=radarTheme==9||radarTheme==21||radarTheme==26||radarTheme==28||radarTheme==32;
+#ifdef LITE_RECT_CLOCK
+      liteRectHand(ctx,hours/12.f,.50f,picks?0xbcc6cf:p.ink,picks,4);
+      liteRectHand(ctx,minutes/60.f,.74f,picks?0xf1f4f6:p.accent,picks,4);
+      liteRectHand(ctx,seconds/60.f,.86f,p.muted,false,2);disc(ctx,120,120,5,p.accent);disc(ctx,120,120,2,p.bg);
+#else
       liteHand(ctx,hours*.523598776f,49,picks?0xbcc6cf:p.ink,picks);
       liteHand(ctx,minutes*.104719755f,70,picks?0xf1f4f6:p.accent,picks);
       liteHand(ctx,seconds*.104719755f,79,p.muted,false);disc(ctx,120,120,5,p.accent);disc(ctx,120,120,2,p.bg);
+#endif
     }
   }else if(litePage==LitePage::Timer){
     if(radarTheme==LawLockToolsTheme){lltPinRim(ctx,timerFrame/1000000);return;}
