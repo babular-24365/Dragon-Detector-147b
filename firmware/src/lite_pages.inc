@@ -156,7 +156,7 @@ static void setLitePage(LitePage next){
   lv_obj_set_style_img_recolor(logo,color(radarTheme==3?0xd6b46e:LltBlue),0);
   lv_obj_set_style_img_recolor_opa(logo,(radarTheme==LawLockToolsTheme||radarTheme==3)?LV_OPA_COVER:LV_OPA_TRANSP,0);
 #ifdef LITE_RECT_RADAR
-  if(next==LitePage::Radar)lv_obj_add_flag(logo,LV_OBJ_FLAG_HIDDEN); // the radar field draws its own, larger watermark
+  if(next==LitePage::Radar&&radarRectNow())lv_obj_add_flag(logo,LV_OBJ_FLAG_HIDDEN); // the radar field draws its own, larger watermark
 #endif
   if(special){lv_obj_add_flag(pageTitle,LV_OBJ_FLAG_HIDDEN);lv_obj_set_y(pageValue,radarTheme==29?24:157);lv_obj_set_y(pageSub,radarTheme==29?48:188);}
   if(next==LitePage::Clock&&(radarTheme==MitmTheme||radarTheme==31||radarTheme==32||radarTheme==VectorPotentialTheme||radarTheme==ArgyleTheme||radarTheme==LawLockToolsTheme||radarTheme==MokiTheme||radarTheme==Delta44Theme||radarTheme==dragon::VladTheme||radarTheme==33||radarTheme==CanCommanderTheme||radarTheme==MuldersRevengeTheme||greenArtTheme(radarTheme)||radarTheme==dragon::PersonalThemeId))for(auto* o:{pageTitle,pageValue,pageSub,pageHint})lv_obj_add_flag(o,LV_OBJ_FLAG_HIDDEN);

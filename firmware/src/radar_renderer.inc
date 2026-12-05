@@ -35,6 +35,17 @@ static void disc(lv_draw_ctx_t* ctx,int x,int y,int r,uint32_t c,int opa=255){
 #define RADAR_RECTANGULAR 1
 #endif
 #ifdef RADAR_RECTANGULAR
+#ifdef LITE_RECT_RADAR
+// These themes keep their round radar and its artwork (trimmed at the sides), like their round clock faces:
+// 13 GhostStrats, 24 0ct0's Pig, 39 MITM, 43 Law Lock Tools.
+static bool radarRectNow(){return !(radarTheme==13||radarTheme==24||radarTheme==39||radarTheme==43);}
+#else
+static constexpr bool radarRectNow(){return true;}
+#endif
+#else
+static constexpr bool radarRectNow(){return false;}
+#endif
+#ifdef RADAR_RECTANGULAR
 #include "rectangular_layout.h"
 #endif
 #include "radar_fx.inc"
@@ -73,10 +84,9 @@ static const char* radarFamilyName(Family f){
 }
 static dragon::RadarLabelBox radarLabelBox(unsigned slot){
 #ifdef RADAR_RECTANGULAR
-  const auto b=dragon::rectangularRadarLabel(slot,lv_disp_get_hor_res(nullptr),lv_disp_get_ver_res(nullptr));return {b.x,b.y,b.w,b.h};
-#else
-  const auto b=dragon::radarLabelSlot(slot,RadarRenderLite);return {S(b.x),S(b.y),S(b.w),S(b.h)};
+  if(radarRectNow()){const auto b=dragon::rectangularRadarLabel(slot,lv_disp_get_hor_res(nullptr),lv_disp_get_ver_res(nullptr));return {b.x,b.y,b.w,b.h};}
 #endif
+  const auto b=dragon::radarLabelSlot(slot,RadarRenderLite);return {S(b.x),S(b.y),S(b.w),S(b.h)};
 }
 static void callout(lv_draw_ctx_t* ctx,const Dot& dot,unsigned slot,const char* text,uint32_t c){
   auto b=radarLabelBox(slot);int x=b.x,y=b.y,w=b.w,h=b.h;
@@ -325,11 +335,10 @@ static void radarFrame(uint32_t now){
   dotCount=0;
   for(unsigned k=0;k<unsigned(radarCount);++k){int i=radarOrder[k];auto& c=contacts[i];if(!radarVisible(c,now))continue;
     float target=c.signal.count?dragon::radarRadius(c.signal.smooth):158.f;if(!c.plotRadius)c.plotRadius=target;else if(!(radarHasSelection&&contactKey(c)==radarSelectedKey))c.plotRadius+=(target-c.plotRadius)*.35f;
-    #ifdef RADAR_RECTANGULAR
-    const auto plot=dragon::rectangularRadarPoint(c.plotRadius,c.radarX,c.radarY,lv_disp_get_hor_res(nullptr),lv_disp_get_ver_res(nullptr));dots[dotCount++]={plot.x,plot.y,i,contactKey(c)};
-#else
-    auto plot=dragon::radarPlotPoint(c.plotRadius,c.radarX,c.radarY);dots[dotCount++]={S(plot.x),S(plot.y),i,contactKey(c)};
+#ifdef RADAR_RECTANGULAR
+    if(radarRectNow()){const auto plot=dragon::rectangularRadarPoint(c.plotRadius,c.radarX,c.radarY,lv_disp_get_hor_res(nullptr),lv_disp_get_ver_res(nullptr));dots[dotCount++]={plot.x,plot.y,i,contactKey(c)};continue;}
 #endif
+    auto plot=dragon::radarPlotPoint(c.plotRadius,c.radarX,c.radarY);dots[dotCount++]={S(plot.x),S(plot.y),i,contactKey(c)};
   }
   // Dots are never paginated. Descriptions prioritize ALPR/cameras, then other
   // device families. Find My and iBeacons consume leader space only when tapped.
@@ -341,15 +350,14 @@ static void radarFrame(uint32_t now){
   dragon::RadarPoint points[RadarRenderLabelLimit];uint8_t preferred[RadarRenderLabelLimit];
   static dragon::DeviceKey labelKeys[RadarRenderLabelLimit];static uint8_t slots[RadarRenderLabelLimit];static unsigned priorCount=0;
   for(unsigned j=0;j<labelCount;++j){auto& dot=dots[labels[j]];points[j]={dot.x*360/SCREEN_RES,dot.y*360/SCREEN_RES};preferred[j]=255;for(unsigned k=0;k<priorCount;++k)if(labelKeys[k]==dot.key)preferred[j]=slots[k];}
-  #ifdef RADAR_RECTANGULAR
-  unsigned used=0;
+#ifdef RADAR_RECTANGULAR
+  if(radarRectNow()){unsigned used=0;
   for(unsigned j=0;j<labelCount;++j){int best=-1;long cost=LONG_MAX;const auto& dot=dots[labels[j]];
     for(unsigned k=0;k<RadarRenderLabelLimit;++k)if(!(used&(1u<<k))){auto b=radarLabelBox(k);int dx=dot.x-constrain(dot.x,b.x,b.x+b.w),dy=dot.y-constrain(dot.y,b.y,b.y+b.h);long next=dx*dx+dy*dy-(preferred[j]==k?800:0);if(next<cost){cost=next;best=k;}}
     slots[j]=best;used|=1u<<best;
-  }
-#else
-  dragon::placeRadarLabels(points,labelCount,slots,preferred,RadarRenderLite);
+  }}else
 #endif
+  dragon::placeRadarLabels(points,labelCount,slots,preferred,RadarRenderLite);
   priorCount=labelCount;
 #ifndef BOARD_RADAR_LITE
   if(!radarLabelPlan)radarLabelPlan=(RadarLabelPlan*)heap_caps_calloc(RadarRenderLabelLimit,sizeof(RadarLabelPlan),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
@@ -487,8 +495,10 @@ static void radarDraw(lv_event_t* e){
 #endif
   if(radarFrameBuilt!=now)radarFrame(now); // first paint after a page build
 #ifdef RADAR_RECTANGULAR
-  rectangularRadarField(ctx,now);
-#else
+  if(radarRectNow())rectangularRadarField(ctx,now);
+  else
+#endif
+  {
 #ifdef RADAR_BACKDROP
   if(!radarFieldAnimated(radarTheme)&&radarBackdropValid()){lv_draw_img_dsc_t d;lv_draw_img_dsc_init(&d);lv_area_t a{0,0,SCREEN_RES-1,SCREEN_RES-1};lv_draw_img(ctx,&d,&a,&radarBackdrop);}
   else
@@ -496,7 +506,7 @@ static void radarDraw(lv_event_t* e){
   radarField(ctx,now);
   // Sweep and pulse are animation, not measurements of bearing or RF activity.
   radarSweep(ctx);
-#endif
+  }
   // Paint low-priority dots first so a coincident tracker cannot cover Axon.
   for(int i=dotCount-1;i>=0;--i){if(!radarDotCurrent(dots[i]))continue;const auto look=radarDotLook(dots[i],now);
 #ifndef BOARD_RADAR_LITE
@@ -519,9 +529,7 @@ static void radarDraw(lv_event_t* e){
 #ifndef BOARD_RADAR_LITE
   if(radarCenterBreathes()&&!radarTouchesClip(ctx,radarCenterBounds()))return;
 #endif
-#ifndef RADAR_RECTANGULAR
-  radarCenter(ctx,theme,now);
-#endif
+  if(!radarRectNow())radarCenter(ctx,theme,now);
 }
 
 #ifndef BOARD_RADAR_LITE
@@ -557,7 +565,7 @@ static bool radarPartialTheme(){return radarSweepKind(radarTheme)!=RadarSweep::C
 static bool radarInvalidate(lv_obj_t* radar,uint32_t now){
   radarFrame(now);
 #ifdef RADAR_RECTANGULAR
-  lv_obj_invalidate(radar);return true;
+  if(radarRectNow()){lv_obj_invalidate(radar);return true;}
 #endif
   if(auto* disp=lv_disp_get_default())if(!disp->driver->monitor_cb)disp->driver->monitor_cb=[](lv_disp_drv_t*,uint32_t,uint32_t px){radarPaintPixels+=px;};
   if(!radarMarks){radarMarks=(RadarMark*)heap_caps_calloc(MAX_CONTACTS+RadarRenderLabelLimit,sizeof(RadarMark),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);radarLabelMarks=radarMarks?radarMarks+MAX_CONTACTS:nullptr;}
