@@ -1,6 +1,7 @@
 #include "app.h"
 #include "personal_theme.h"
 #include <cmath>
+#include "rectangular_layout.h"
 
 namespace {
 constexpr float Tau=6.28318530718f;
@@ -27,6 +28,27 @@ void hand(lv_draw_ctx_t* ctx,float turns,int length,bool minute){
   if(c.hands==2){lv_point_t triangle[]={polar(turns,length),polar(turns,length-22,8),polar(turns,length-22,-8)};lv_draw_rect_dsc_t d;lv_draw_rect_dsc_init(&d);d.bg_color=lv_color_hex(rgb);lv_draw_triangle(ctx,&d,triangle);}
   if(c.hands==3){stroke(ctx,polar(turns,-9),polar(turns,length*.4f),c.accent,9);stroke(ctx,polar(turns,length-10),polar(turns,length,-7),rgb,4);}
 }
+#ifdef LITE_RECT_CLOCK
+// Visible glass is 172 x 240 inside the 240 x 240 page: centre (120,120), half sizes 84 x 116.
+constexpr int RectCx=120,RectCy=120,RectHalfW=84,RectHalfH=116;
+lv_point_t rectRay(float turns,int inset,float reach=1.f){
+  const auto r=dragon::rectangularRay(turns,RectCx,RectCy,int((RectHalfW-inset)*reach),int((RectHalfH-inset)*reach));
+  return {lv_coord_t(r.x),lv_coord_t(r.y)};
+}
+void rectFrame(lv_draw_ctx_t* ctx,uint32_t outer,uint32_t fill,uint32_t inner){
+  auto rounded=[&](int x,int y,int w,int h,int radius,uint32_t rgb,bool border){
+    lv_draw_rect_dsc_t d;lv_draw_rect_dsc_init(&d);d.radius=radius;
+    if(border){d.bg_opa=LV_OPA_TRANSP;d.border_width=1;d.border_color=lv_color_hex(rgb);}else d.bg_color=lv_color_hex(rgb);
+    lv_area_t a{lv_coord_t(x),lv_coord_t(y),lv_coord_t(x+w-1),lv_coord_t(y+h-1)};lv_draw_rect(ctx,&d,&a);};
+  rounded(34,1,172,238,16,outer,false);rounded(36,3,168,234,14,fill,false);rounded(41,8,158,224,10,inner,true);
+}
+void rectHand(lv_draw_ctx_t* ctx,float turns,float reach,bool minute){
+  const auto& c=personalTheme();const uint32_t rgb=minute?c.secondary:c.ink;
+  const lv_point_t from{RectCx,RectCy},tip=rectRay(turns,0,reach);
+  stroke(ctx,from,tip,c.bg,c.hands==1?10:7);stroke(ctx,from,tip,rgb,c.hands==1?6:3);
+  if(c.hands==3)stroke(ctx,from,rectRay(turns,0,reach*.4f),c.accent,9);
+}
+#endif
 void digits(lv_draw_ctx_t* ctx,const char* value,int y,uint32_t rgb){
   const unsigned font=personalTheme().font;
   if(!font){text(ctx,value,50,y,260,rgb,large);return;}
@@ -45,17 +67,31 @@ void digits(lv_draw_ctx_t* ctx,const char* value,int y,uint32_t rgb){
 }
 void personalThemeClock(lv_draw_ctx_t* ctx,const dragon::Calendar& date,bool valid){
   const auto& c=personalTheme();const auto& ui=themeUiColors(dragon::PersonalThemeId);
-  box(ctx,0,0,360,360,c.bg);ring(ctx,176,c.accent,2);ring(ctx,171,ui.border,1);
+  box(ctx,0,0,360,360,c.bg);
+#ifdef LITE_RECT_CLOCK
+  rectFrame(ctx,c.accent,c.bg,ui.border);
+  if(c.markers!=3){
+    for(int n=0;n<60;++n)stroke(ctx,rectRay(n/60.f,12),rectRay(n/60.f,n%5?18:24),n%5?ui.border:c.secondary,n%5?1:2);
+    if(c.markers<2){static const char* roman[]={"XII","I","II","III","IV","V","VI","VII","VIII","IX","X","XI"};for(int n=0;n<12;++n){if(c.layout==1&&n>=5&&n<=7)continue;auto p=rectRay(n/12.f,34);char number[4];snprintf(number,sizeof(number),"%d",n?n:12);text(ctx,c.markers?roman[n]:number,p.x*360/SCREEN_RES-20,p.y*360/SCREEN_RES-8,40,c.ink);}}
+  }
+#else
+  ring(ctx,176,c.accent,2);ring(ctx,171,ui.border,1);
   if(c.markers!=3){
     for(int n=0;n<60;++n)stroke(ctx,polar(n/60.f,n%5?164:156),polar(n/60.f,168),n%5?ui.border:c.secondary,n%5?1:2);
     if(c.markers<2){static const char* roman[]={"XII","I","II","III","IV","V","VI","VII","VIII","IX","X","XI"};for(int n=0;n<12;++n){if(c.layout==1&&n>=5&&n<=7)continue;auto p=polar(n/12.f,140);char number[4];snprintf(number,sizeof(number),"%d",n?n:12);text(ctx,c.markers?roman[n]:number,p.x*360/SCREEN_RES-20,p.y*360/SCREEN_RES-8,40,c.ink);}}
   }
+#endif
   if(const auto* logo=personalThemeLogo(true)){
     const int side=logo->header.w,x=(SCREEN_RES-side)/2,y=scale(c.layout==2?56:62);
     lv_draw_img_dsc_t d;lv_draw_img_dsc_init(&d);lv_area_t a{lv_coord_t(x),lv_coord_t(y),lv_coord_t(x+side-1),lv_coord_t(y+side-1)};lv_draw_img(ctx,&d,&a,logo);
   }
+#ifdef LITE_RECT_CLOCK
+  if(c.layout!=2&&valid){rectHand(ctx,(date.hour%12+date.minute/60.f+date.second/3600.f)/12.f,.55f,false);rectHand(ctx,(date.minute+date.second/60.f)/60.f,.78f,true);box(ctx,174,174,12,12,c.accent,6);}
+  if(valid&&(c.flags&1)){auto p=rectRay(date.second/60.f,4);box(ctx,p.x*360/SCREEN_RES-3,p.y*360/SCREEN_RES-3,6,6,c.accent,3);}
+#else
   if(c.layout!=2&&valid){hand(ctx,(date.hour%12+date.minute/60.f+date.second/3600.f)/12.f,83,false);hand(ctx,(date.minute+date.second/60.f)/60.f,116,true);box(ctx,174,174,12,12,c.accent,6);}
   if(valid&&(c.flags&1)){auto p=polar(date.second/60.f,173);box(ctx,p.x*360/SCREEN_RES-3,p.y*360/SCREEN_RES-3,6,6,c.accent,3);}
+#endif
   char value[32];
   if(c.layout){if(valid)snprintf(value,sizeof(value),"%02d:%02d",c.flags&4?date.hour:dragon::hour12(date.hour),date.minute);else strcpy(value,"--:--");
     const int y=c.layout==2?197:260;box(ctx,93,y-3,174,43,c.bg,4);digits(ctx,value,y,c.ink);
