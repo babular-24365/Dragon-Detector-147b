@@ -21,7 +21,7 @@ void setup(){
   pinMode(14,OUTPUT);digitalWrite(14,HIGH);   // LCD CS off
   pinMode(4,OUTPUT);digitalWrite(4,HIGH);
   Serial.println("SDTEST147C6 begin");
-  bus.begin(7,5,6,-1);pinMode(5,INPUT_PULLUP);
+  bus.begin(7,5,6,-1);gpio_pullup_en(GPIO_NUM_5); // not pinMode(): that would detach MISO from the SPI peripheral
   raw();
   const uint32_t speeds[]={400000,4000000,10000000};
   for(uint32_t hz:speeds){
