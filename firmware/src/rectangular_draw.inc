@@ -13,11 +13,45 @@ static void panelLogo(lv_draw_ctx_t* ctx,const lv_img_dsc_t* logo,int cx,int y,i
   lv_draw_img_dsc_t d;lv_draw_img_dsc_init(&d);d.zoom=zoom;d.pivot={0,0};const int x=cx-int(logo->header.w)*zoom/512;
   lv_area_t a{lv_coord_t(x),lv_coord_t(y),lv_coord_t(x+logo->header.w-1),lv_coord_t(y+logo->header.h-1)};lv_draw_img(ctx,&d,&a,logo);
 }
+#ifdef LITE_RECT_RADAR
+// Theme logo as a radar watermark. The 240 px artwork is tiny and indexed (LVGL cannot zoom it), so a
+// 2x or 3x true-colour copy is built in PSRAM once per theme change, nearest-neighbour like the clock art.
+static const lv_img_dsc_t* radarWatermark(unsigned theme){
+  static unsigned built=~0u;static lv_img_dsc_t big;static uint8_t* pixels=nullptr;static const lv_img_dsc_t* result=nullptr;
+  if(built==theme)return result;
+  built=theme;result=nullptr;free(pixels);pixels=nullptr;
+  const lv_img_dsc_t* src=radarLogo(theme);if(!src||!src->data||!src->header.w||!src->header.h)return nullptr;
+  const unsigned w=src->header.w,h=src->header.h,largest=w>h?w:h;
+  unsigned k=120/largest;if(k>3)k=3;
+  result=src;if(k<2)return result;
+  const auto cf=src->header.cf;const bool trueAlpha=cf==LV_IMG_CF_TRUE_COLOR_ALPHA;
+  const unsigned bits=cf==LV_IMG_CF_INDEXED_1BIT?1:cf==LV_IMG_CF_INDEXED_2BIT?2:cf==LV_IMG_CF_INDEXED_4BIT?4:cf==LV_IMG_CF_INDEXED_8BIT?8:0;
+  if(!trueAlpha&&!bits)return result;
+  pixels=(uint8_t*)ps_malloc(size_t(w)*k*h*k*3);if(!pixels)return result;
+  const uint8_t* data=(const uint8_t*)src->data;
+  const unsigned palette=bits?(1u<<bits)*4:0,stride=bits?(w*bits+7)/8:0;
+  for(unsigned y=0;y<h*k;++y)for(unsigned x=0;x<w*k;++x){
+    const unsigned sx=x/k,sy=y/k;uint8_t* dst=pixels+(size_t(y)*w*k+x)*3;
+    if(trueAlpha)memcpy(dst,data+(size_t(sy)*w+sx)*3,3);
+    else{const unsigned bit=sx*bits,index=(data[palette+sy*stride+bit/8]>>(8-bits-bit%8))&((1u<<bits)-1);
+      const uint8_t* rgba=data+index*4;lv_color_t pixel=lv_color_make(rgba[2],rgba[1],rgba[0]);memcpy(dst,&pixel,2);dst[2]=rgba[3];}
+  }
+  big={};big.header.cf=LV_IMG_CF_TRUE_COLOR_ALPHA;big.header.w=w*k;big.header.h=h*k;big.data_size=w*k*h*k*3;big.data=pixels;
+  result=&big;return result;
+}
+#endif
 static void rectangularRadarField(lv_draw_ctx_t* ctx,uint32_t now){
   const auto& p=radarPalette(radarTheme);const int w=lv_disp_get_hor_res(nullptr),h=lv_disp_get_ver_res(nullptr);
   panelBox(ctx,0,0,w,h,p.bottom,p.bottom,0);
   const auto b=dragon::rectangularRadarField(w,h);
   panelBox(ctx,b.x-6,b.y-6,b.w+12,b.h+12,p.top,p.ring);
+#ifdef LITE_RECT_RADAR
+  if(const auto* art=radarWatermark(radarTheme)){
+    lv_draw_img_dsc_t d;lv_draw_img_dsc_init(&d);d.opa=90;
+    const int ax=b.x+(b.w-int(art->header.w))/2,ay=b.y+(b.h-int(art->header.h))/2;
+    lv_area_t area{lv_coord_t(ax),lv_coord_t(ay),lv_coord_t(ax+art->header.w-1),lv_coord_t(ay+art->header.h-1)};lv_draw_img(ctx,&d,&area,art);
+  }
+#endif
   for(int i=1;i<6;++i){int x=b.x+i*b.w/6,y=b.y+i*b.h/6;line(ctx,x,b.y,x,b.y+b.h,p.grid,1,180);line(ctx,b.x,y,b.x+b.w,y,p.grid,1,180);}
 #ifdef LITE_RECT_RADAR
   // Rotating sweep that runs out to the edge of the box, like the clock hands (true angles).
