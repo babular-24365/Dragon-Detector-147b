@@ -47,7 +47,7 @@ static void rectangularRadarField(lv_draw_ctx_t* ctx,uint32_t now){
   panelBox(ctx,b.x-6,b.y-6,b.w+12,b.h+12,p.top,p.ring);
 #ifdef LITE_RECT_RADAR
   if(const auto* art=radarWatermark(radarTheme)){
-    lv_draw_img_dsc_t d;lv_draw_img_dsc_init(&d);d.opa=90;
+    lv_draw_img_dsc_t d;lv_draw_img_dsc_init(&d);d.opa=LV_OPA_COVER;
     const int ax=b.x+(b.w-int(art->header.w))/2,ay=b.y+(b.h-int(art->header.h))/2;
     lv_area_t area{lv_coord_t(ax),lv_coord_t(ay),lv_coord_t(ax+art->header.w-1),lv_coord_t(ay+art->header.h-1)};lv_draw_img(ctx,&d,&area,art);
   }
