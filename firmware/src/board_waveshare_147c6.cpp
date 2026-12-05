@@ -17,7 +17,7 @@ class C6Panel : public lgfx::LGFX_Device {
   lgfx::Bus_SPI bus;
 public:
   C6Panel(){
-    {auto c=bus.config();c.spi_host=SPI2_HOST;c.spi_mode=0;c.freq_write=40000000;c.freq_read=16000000;c.spi_3wire=true;c.use_lock=true;
+    {auto c=bus.config();c.spi_host=SPI2_HOST;c.spi_mode=0;c.freq_write=40000000;c.freq_read=16000000;c.spi_3wire=false;c.use_lock=true;
      c.dma_channel=SPI_DMA_CH_AUTO;c.pin_sclk=7;c.pin_mosi=6;c.pin_miso=-1;c.pin_dc=15;bus.config(c);panel.setBus(&bus);}
     {auto c=panel.config();c.pin_cs=14;c.pin_rst=21;c.pin_busy=-1;c.panel_width=LCD_147B_PANEL_W;c.panel_height=LCD_147B_PANEL_H;
      c.offset_x=34;c.offset_y=0;c.invert=true;c.rgb_order=false;c.readable=false;c.bus_shared=true;panel.config(c);}
