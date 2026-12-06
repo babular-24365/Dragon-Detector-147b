@@ -68,3 +68,10 @@ The clock is lost when the board loses all power; run the clock tool again.
   Run the tool again; it already retries. `sudo systemctl stop ModemManager` removes the cause.
 - `THEME_ERROR storage unavailable or full`: run the `uploadfs` step above.
 - Picture shifted with junk on one side: see `LCD_147B_OFFSET_X` in `firmware/include/board_pins.h`.
+
+## Rectangular layout (default)
+
+`waveshare_147b` now draws the clock faces and the radar field as rectangles that fill the 172 x 320 glass,
+following the Waveshare 2.06 design (theme colors kept). GhostStrats, 0ct0's Pig, MITM and Law Lock Tools keep
+their round radar art. Use `-e waveshare_147b_round` for the original round-art radar. The clock faces are rectangular
+in both builds; the ESP32-C6 build uses the same rectangular clocks.
