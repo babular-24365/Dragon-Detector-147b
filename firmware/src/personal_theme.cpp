@@ -6,7 +6,7 @@
 #include "flash_budget.h"
 #include <LittleFS.h>
 
-#if defined(BOARD_M5DIAL)||defined(BOARD_WAVESHARE_147C6)
+#ifdef BOARD_M5DIAL
 bool personalThemeReady(){return false;}
 const dragon::PersonalTheme& personalTheme(){static dragon::PersonalTheme value;return value;}
 const dragon::UiPalette& themeUiColors(unsigned i){return dragon::UiPalettes[dragon::uiThemeIndex(i)];}
@@ -39,6 +39,42 @@ struct Prepared {
   uint32_t crc=0;
   ~Prepared(){for(auto& image:images)free(const_cast<uint8_t*>(image.data));}
 };
+#ifdef BOARD_WAVESHARE_147C6
+// No PSRAM: the 102 KB file is never held whole. Check it in 512-byte pieces, then read only the pixel rows each
+// of the two logos needs (nearest-neighbour from the 160 x 160 original), exactly as the PSRAM version does.
+bool prepare(const char* path,Prepared& next){
+  File f=LittleFS.open(path);if(!f||f.size()!=dragon::ThemeFileBytes)return false;
+  uint8_t header[dragon::ThemeHeaderBytes];
+  if(f.read(header,sizeof(header))!=sizeof(header)||!dragon::themeHeader(header,sizeof(header),next.theme))return false;
+  uint32_t crc=dragon::crc32(header,sizeof(header));
+  uint8_t chunk[512];size_t remaining=dragon::ThemeFileBytes-dragon::ThemeHeaderBytes-4;
+  while(remaining){const size_t n=std::min(sizeof(chunk),remaining);if(f.read(chunk,n)!=n)return false;crc=dragon::crc32(chunk,n,crc);remaining-=n;}
+  uint8_t tail[4];if(f.read(tail,4)!=4||(crc^0xffffffffu)!=dragon::themeU32(tail))return false;
+  next.crc=dragon::themeU32(tail);
+  const size_t rowBytes=dragon::ThemeLogoSide*4;
+  auto* row=static_cast<uint8_t*>(malloc(rowBytes));if(!row)return false;
+  bool ok=true;
+  for(unsigned index=0;ok&&index<2;++index){
+    const unsigned design=index?72+next.theme.logoSize*18:42;
+    const unsigned side=(design*SCREEN_RES+180)/360;
+    auto& image=next.images[index];auto* pixels=static_cast<uint8_t*>(malloc(size_t(side)*side*3));
+    if(!pixels){ok=false;break;}
+    image.header.cf=LV_IMG_CF_TRUE_COLOR_ALPHA;image.header.w=side;image.header.h=side;image.data_size=side*side*3;image.data=pixels;
+    int loadedRow=-1;
+    for(unsigned y=0;ok&&y<side;++y){
+      const unsigned sy=y*160/side;
+      if(int(sy)!=loadedRow){ok=f.seek(dragon::ThemeHeaderBytes+size_t(sy)*rowBytes)&&f.read(row,rowBytes)==rowBytes;loadedRow=sy;}
+      if(!ok)break;
+      for(unsigned x=0;x<side;++x){
+        const auto* src=row+(x*160/side)*4;
+        const lv_color_t color=lv_color_hex(dragon::themeRgb(src));auto* dst=pixels+(size_t(y)*side+x)*3;
+        memcpy(dst,&color,2);dst[2]=src[3];
+      }
+    }
+  }
+  free(row);return ok;
+}
+#else
 bool prepare(const char* path,Prepared& next){
   File f=LittleFS.open(path);if(!f||f.size()!=dragon::ThemeFileBytes)return false;
   auto* bytes=static_cast<uint8_t*>(ps_malloc(dragon::ThemeFileBytes));if(!bytes)return false;
@@ -62,6 +98,7 @@ bool prepare(const char* path,Prepared& next){
   }
   free(bytes);return ok;
 }
+#endif
 void install(Prepared& next,bool invalidate){
   config=next.theme;fileCrc=next.crc;
   palette={config.bg,blend(config.bg,config.ink,8),blend(config.bg,config.ink,16),config.ink,blend(config.bg,config.ink,65),config.accent,blend(config.bg,config.ink,35),contrast(config.accent),contrast(config.bg)==0};
@@ -74,7 +111,12 @@ const dragon::PersonalTheme& personalTheme(){return config;}
 const dragon::UiPalette& themeUiColors(unsigned i){return i==dragon::PersonalThemeId&&loaded?palette:dragon::UiPalettes[dragon::uiThemeIndex(i)];}
 const lv_img_dsc_t* personalThemeLogo(bool clock){return loaded?&logos[clock?1:0]:nullptr;}
 void personalThemeBegin(){
+#ifdef BOARD_WAVESHARE_147C6
+  // A fresh C6 has a blank storage partition: format it on first use.
+  storage=LittleFS.begin(true,"/littlefs",8,"spiffs");if(!storage)return;
+#else
   storage=LittleFS.begin(false,"/littlefs",8,"spiffs");if(!storage)return;
+#endif
   LittleFS.mkdir("/personal");Prepared next;
   if(prepare(Active,next))install(next,false);
   else {Prepared recovery;if(prepare(Previous,recovery)){LittleFS.remove(Active);if(LittleFS.rename(Previous,Active))install(recovery,false);}}
