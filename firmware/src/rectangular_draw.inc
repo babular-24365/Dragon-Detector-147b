@@ -16,7 +16,10 @@ static void panelLogo(lv_draw_ctx_t* ctx,const lv_img_dsc_t* logo,int cx,int y,i
 #ifdef LITE_RECT_RADAR
 // Theme logo as a radar watermark. The 240 px artwork is tiny and indexed (LVGL cannot zoom it), so a
 // 2x or 3x true-colour copy is built in PSRAM once per theme change, nearest-neighbour like the clock art.
-static const lv_img_dsc_t* radarWatermark(unsigned theme){
+static uint8_t* radarWatermarkRow=nullptr; // C6 only: scratch for the row-by-row enlarged draw
+#ifndef BOARD_WAVESHARE_147C6
+static const lv_img_dsc_t* radarWatermark(unsigned theme,unsigned& scale){
+  scale=1;
   static unsigned built=~0u;static lv_img_dsc_t big;static uint8_t* pixels=nullptr;static const lv_img_dsc_t* result=nullptr;
   if(built==theme)return result;
   built=theme;result=nullptr;free(pixels);pixels=nullptr;
@@ -39,6 +42,46 @@ static const lv_img_dsc_t* radarWatermark(unsigned theme){
   big={};big.header.cf=LV_IMG_CF_TRUE_COLOR_ALPHA;big.header.w=w*k;big.header.h=h*k;big.data_size=w*k*h*k*3;big.data=pixels;
   result=&big;return result;
 }
+#else
+// No PSRAM: decode the small logo once (a few KB through the registered decoder), then draw it 2x-3x one row at a time.
+static const lv_img_dsc_t* radarWatermark(unsigned theme,unsigned& scale){
+  static unsigned built=~0u,factor=1;static lv_img_dsc_t small;static uint8_t* pixels=nullptr;static const lv_img_dsc_t* result=nullptr;
+  if(built==theme){scale=factor;return result;}
+  built=theme;result=nullptr;factor=1;scale=1;free(pixels);pixels=nullptr;free(radarWatermarkRow);radarWatermarkRow=nullptr;
+  const lv_img_dsc_t* src=radarLogo(theme);if(!src||!src->data||!src->header.w||!src->header.h)return nullptr;
+  const unsigned w=src->header.w,h=src->header.h,largest=w>h?w:h;
+  unsigned want=120/largest;if(want>3)want=3;if(want<1)want=1;
+  if(src->header.cf==LV_IMG_CF_TRUE_COLOR_ALPHA)result=src;
+  else{
+    lv_img_decoder_dsc_t dsc;
+    if(lv_img_decoder_open(&dsc,src,lv_color_black(),0)!=LV_RES_OK)return nullptr;
+    pixels=(uint8_t*)malloc(size_t(w)*h*3);
+    bool ok=pixels!=nullptr;
+    for(unsigned y=0;ok&&y<h;++y)ok=lv_img_decoder_read_line(&dsc,0,y,w,pixels+size_t(y)*w*3)==LV_RES_OK;
+    lv_img_decoder_close(&dsc);
+    if(!ok){free(pixels);pixels=nullptr;return nullptr;}
+    small={};small.header.cf=LV_IMG_CF_TRUE_COLOR_ALPHA;small.header.w=w;small.header.h=h;small.data_size=w*h*3;small.data=pixels;result=&small;
+  }
+  if(want>=2){radarWatermarkRow=(uint8_t*)malloc(size_t(w)*want*want*3);if(radarWatermarkRow)factor=want;}
+  scale=factor;return result;
+}
+#endif
+// Draws the watermark with its top-left corner at (x,y). Enlarged copies are drawn as k-row strips.
+static void radarDrawWatermark(lv_draw_ctx_t* ctx,const lv_img_dsc_t* art,unsigned k,int x,int y){
+  lv_draw_img_dsc_t d;lv_draw_img_dsc_init(&d);d.opa=LV_OPA_COVER;
+  const unsigned w=art->header.w,h=art->header.h;
+  if(k<2||!radarWatermarkRow){lv_area_t a{lv_coord_t(x),lv_coord_t(y),lv_coord_t(x+w-1),lv_coord_t(y+h-1)};lv_draw_img(ctx,&d,&a,art);return;}
+  static lv_img_dsc_t strip;strip={};strip.header.cf=LV_IMG_CF_TRUE_COLOR_ALPHA;strip.header.w=w*k;strip.header.h=k;strip.data_size=w*k*k*3;strip.data=radarWatermarkRow;
+  const auto* clip=ctx->clip_area;const uint8_t* data=(const uint8_t*)art->data;
+  for(unsigned sy=0;sy<h;++sy){
+    const int top=y+int(sy*k);if(top+int(k)-1<clip->y1||top>clip->y2)continue;
+    const uint8_t* line=data+size_t(sy)*w*3;
+    for(unsigned sx=0;sx<w;++sx)for(unsigned c=0;c<k;++c)memcpy(radarWatermarkRow+size_t(sx*k+c)*3,line+size_t(sx)*3,3);
+    for(unsigned r=1;r<k;++r)memcpy(radarWatermarkRow+size_t(r)*w*k*3,radarWatermarkRow,size_t(w)*k*3);
+    lv_area_t a{lv_coord_t(x),lv_coord_t(top),lv_coord_t(x+w*k-1),lv_coord_t(top+k-1)};
+    lv_img_cache_invalidate_src(&strip);lv_draw_img(ctx,&d,&a,&strip);
+  }
+}
 #endif
 static void rectangularRadarField(lv_draw_ctx_t* ctx,uint32_t now){
   const auto& p=radarPalette(radarTheme);const int w=lv_disp_get_hor_res(nullptr),h=lv_disp_get_ver_res(nullptr);
@@ -46,10 +89,10 @@ static void rectangularRadarField(lv_draw_ctx_t* ctx,uint32_t now){
   const auto b=dragon::rectangularRadarField(w,h);
   panelBox(ctx,b.x-6,b.y-6,b.w+12,b.h+12,p.top,p.ring);
 #ifdef LITE_RECT_RADAR
-  if(const auto* art=radarWatermark(radarTheme)){
-    lv_draw_img_dsc_t d;lv_draw_img_dsc_init(&d);d.opa=LV_OPA_COVER;
-    const int ax=b.x+(b.w-int(art->header.w))/2,ay=b.y+(b.h-int(art->header.h))/2;
-    lv_area_t area{lv_coord_t(ax),lv_coord_t(ay),lv_coord_t(ax+art->header.w-1),lv_coord_t(ay+art->header.h-1)};lv_draw_img(ctx,&d,&area,art);
+  unsigned wmScale=1;
+  if(const auto* art=radarWatermark(radarTheme,wmScale)){
+    const int ax=b.x+(b.w-int(art->header.w*wmScale))/2,ay=b.y+(b.h-int(art->header.h*wmScale))/2;
+    radarDrawWatermark(ctx,art,wmScale,ax,ay);
   }
 #endif
   for(int i=1;i<6;++i){int x=b.x+i*b.w/6,y=b.y+i*b.h/6;line(ctx,x,b.y,x,b.y+b.h,p.grid,1,180);line(ctx,b.x,y,b.x+b.w,y,p.grid,1,180);}
