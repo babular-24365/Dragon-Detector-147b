@@ -20,6 +20,8 @@ static unsigned liteModeChoice=0;    // MODES page: 0 BISCUIT NODE, 1 JCMK Node
 static uint32_t liteModeFailedAt=0;  // a refused start shows nodeError() for a few seconds
 static lv_obj_t *pageCanvas,*pageTitle,*pageValue,*pageSub,*pageHint;
 static unsigned signalIndex=0;
+static bool listeningArt=false;  // SIGNALS page with nothing heard: big logo, rectangular layout
+
 static uint64_t timerFrame=0;
 static dragon::Calendar clockFrame;
 static bool clockValid=false;
@@ -68,7 +70,22 @@ static void litePageDraw(lv_event_t* e){
   if(litePage==LitePage::Clock&&radarTheme==33){dzazWatch(ctx,clockFrame,clockValid);return;}
   if(litePage==LitePage::Clock&&radarTheme==dragon::PersonalThemeId){personalThemeClock(ctx,clockFrame,clockValid);return;}
   const bool dragonClock=litePage==LitePage::Clock&&radarTheme==0;
-  disc(ctx,120,120,118,dragonClock?0x76532b:p.border);disc(ctx,120,120,116,dragonClock?0x000000:p.bg);
+#ifdef LITE_RECT_CLOCK
+  // Pages other than the clock share the rectangular frame (themes with round rim artwork on the timer keep their disc).
+  const bool roundRim=litePage==LitePage::Timer&&(radarTheme==LawLockToolsTheme||radarTheme==CanCommanderTheme||radarTheme==28);
+  if(litePage!=LitePage::Clock&&!roundRim)liteRectFrame(ctx,p.border,p.bg);
+  else
+#endif
+  {disc(ctx,120,120,118,dragonClock?0x76532b:p.border);disc(ctx,120,120,116,dragonClock?0x000000:p.bg);}
+#ifdef LITE_RECT_RADAR
+  if(litePage==LitePage::Signals&&listeningArt){
+    unsigned k=1;
+    if(const auto* art=radarWatermark(radarTheme,k)){
+      const int w=int(art->header.w*k),h=int(art->header.h*k);
+      radarDrawWatermark(ctx,art,k,120-w/2,92-h/2);
+    }
+  }
+#endif
   if(litePage==LitePage::Clock){
     if(radarTheme==0){
       themeArtwork(ctx,boot_dragon_logo,16);
@@ -112,6 +129,11 @@ static void litePageDraw(lv_event_t* e){
     if(radarTheme==LawLockToolsTheme){lltPinRim(ctx,timerFrame/1000000);return;}
     if(radarTheme==CanCommanderTheme){canBusRim(ctx,uint32_t(timerFrame/10000),true);return;}
     if(radarTheme==28){locksportPinRim(ctx,timerFrame);return;}
+#ifdef LITE_RECT_CLOCK
+    {const float turn=float(timerFrame%60000000ull)/60000000.f;
+     for(int i=16;i>=0;--i){auto t=liteRay(turn-i*.006f,8);disc(ctx,t.x,t.y,i?2:4,i?p.border:p.accent);}
+     return;}
+#endif
     lv_draw_arc_dsc_t d;lv_draw_arc_dsc_init(&d);d.color=color(p.border);d.width=3;lv_point_t center{120,120};lv_draw_arc(ctx,&d,&center,105,0,359);
     float a=float(timerFrame%60000000ull)*.000000104719755f;
     disc(ctx,120+int(sinf(a)*105),120-int(cosf(a)*105),4,p.accent);
@@ -123,7 +145,7 @@ static void setLitePage(LitePage next){
 #ifdef LITE_BADGE
   if(litePage==LitePage::Badge&&next!=LitePage::Badge&&badgeHost){lv_obj_del(badgeHost);badgeHost=nullptr;badgeUnload();}
 #endif
-  litePage=next;noticeAt=0;
+  litePage=next;noticeAt=0;listeningArt=false;
 #ifdef BOARD_M5DIAL
   dialPageChanged();
 #endif
@@ -215,6 +237,13 @@ static void updateLitePage(){
     snprintf(value,sizeof(value),"SIGNAL %u / %u",count?target+1:0,count);lv_label_set_text(pageTitle,value);
     if(chosen){char mac[18];macText(chosen->mac,mac);snprintf(value,sizeof(value),"%.26s\n%d dBm / %s\n%s",*chosen->name?chosen->name:radarFamilyName(chosen->match.family),chosen->rssi,chosen->ble?"BLE":"WI-FI",mac);lv_label_set_text(pageValue,value);snprintf(value,sizeof(value),"Last seen %lus ago\nRSSI is not distance",(millis()-chosen->seen)/1000);}
     else{lv_label_set_text(pageValue,"LISTENING");snprintf(value,sizeof(value),"No recent visible signals");}
+#ifdef LITE_RECT_RADAR
+    if(bool(!chosen)!=listeningArt){
+      listeningArt=!chosen;
+      if(!listeningArt){setLitePage(LitePage::Signals);lv_obj_set_y(pageTitle,45);} // restore the page's usual header logo and layout
+    }
+    if(listeningArt){lv_obj_add_flag(logo,LV_OBJ_FLAG_HIDDEN);lv_obj_set_y(pageTitle,18);lv_obj_set_y(pageValue,150);lv_obj_set_y(pageSub,178);}
+#endif
     lv_label_set_text(pageSub,value);lv_label_set_text(pageHint,"TAP NEXT / HOLD PAGE");
   }else{
     lv_label_set_text(pageTitle,"DETECTOR STATUS");
