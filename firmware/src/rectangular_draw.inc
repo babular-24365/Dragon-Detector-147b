@@ -23,9 +23,14 @@ static const lv_img_dsc_t* radarWatermark(unsigned theme,unsigned& scale){
   static unsigned built=~0u;static lv_img_dsc_t big;static uint8_t* pixels=nullptr;static const lv_img_dsc_t* result=nullptr;
   if(built==theme)return result;
   built=theme;result=nullptr;free(pixels);pixels=nullptr;
-  const lv_img_dsc_t* src=radarLogo(theme);if(!src||!src->data||!src->header.w||!src->header.h)return nullptr;
+  const lv_img_dsc_t* src=radarLogo(theme);
+  // The personal theme has a larger clock logo (48-72 px): draw that as-is, since enlarging the 28 px one looks blocky.
+  const bool personal=theme==dragon::PersonalThemeId&&personalThemeLogo(true);
+  if(personal)src=personalThemeLogo(true);
+  if(!src||!src->data||!src->header.w||!src->header.h)return nullptr;
   const unsigned w=src->header.w,h=src->header.h,largest=w>h?w:h;
   unsigned k=120/largest;if(k>3)k=3;
+  if(personal)k=1;
   result=src;if(k<2)return result;
   const auto cf=src->header.cf;const bool trueAlpha=cf==LV_IMG_CF_TRUE_COLOR_ALPHA;
   const unsigned bits=cf==LV_IMG_CF_INDEXED_1BIT?1:cf==LV_IMG_CF_INDEXED_2BIT?2:cf==LV_IMG_CF_INDEXED_4BIT?4:cf==LV_IMG_CF_INDEXED_8BIT?8:0;
@@ -48,9 +53,14 @@ static const lv_img_dsc_t* radarWatermark(unsigned theme,unsigned& scale){
   static unsigned built=~0u,factor=1;static lv_img_dsc_t small;static uint8_t* pixels=nullptr;static const lv_img_dsc_t* result=nullptr;
   if(built==theme){scale=factor;return result;}
   built=theme;result=nullptr;factor=1;scale=1;free(pixels);pixels=nullptr;free(radarWatermarkRow);radarWatermarkRow=nullptr;
-  const lv_img_dsc_t* src=radarLogo(theme);if(!src||!src->data||!src->header.w||!src->header.h)return nullptr;
+  const lv_img_dsc_t* src=radarLogo(theme);
+  // The personal theme has a larger clock logo (48-72 px): draw that as-is, since enlarging the 28 px one looks blocky.
+  const bool personal=theme==dragon::PersonalThemeId&&personalThemeLogo(true);
+  if(personal)src=personalThemeLogo(true);
+  if(!src||!src->data||!src->header.w||!src->header.h)return nullptr;
   const unsigned w=src->header.w,h=src->header.h,largest=w>h?w:h;
   unsigned want=120/largest;if(want>3)want=3;if(want<1)want=1;
+  if(personal)want=1;
   if(src->header.cf==LV_IMG_CF_TRUE_COLOR_ALPHA)result=src;
   else{
     lv_img_decoder_dsc_t dsc;
