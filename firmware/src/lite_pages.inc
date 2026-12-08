@@ -1,10 +1,10 @@
 #include "lite_button.h"
 enum class LitePage {Radar,Clock,Timer,Signals,Status,Settings,Modes
-#ifdef BOARD_WAVESHARE_147B
+#ifdef LITE_BADGE
   ,Badge
 #endif
 };
-#ifdef BOARD_WAVESHARE_147B
+#ifdef LITE_BADGE
 static constexpr unsigned LitePageCount=8;
 static lv_obj_t* badgeHost=nullptr;   // BADGE page: full-screen host for the picture from badge.cpp
 #else
@@ -12,7 +12,7 @@ static constexpr unsigned LitePageCount=7;
 #endif
 static LitePage litePage=LitePage::Radar;
 static const char* litePageNames[LitePageCount]={"radar","clock","stopwatch","signals","diagnostics","settings","modes"
-#ifdef BOARD_WAVESHARE_147B
+#ifdef LITE_BADGE
   ,"badge"
 #endif
 };
@@ -120,14 +120,14 @@ static void litePageDraw(lv_event_t* e){
 }
 static void setLitePage(LitePage next){
   if(!nodeBusy())setRadioStandby(next==LitePage::Clock||next==LitePage::Timer); // a node owns the radio until it stops
-#ifdef BOARD_WAVESHARE_147B
+#ifdef LITE_BADGE
   if(litePage==LitePage::Badge&&next!=LitePage::Badge&&badgeHost){lv_obj_del(badgeHost);badgeHost=nullptr;badgeUnload();}
 #endif
   litePage=next;noticeAt=0;
 #ifdef BOARD_M5DIAL
   dialPageChanged();
 #endif
-#ifdef BOARD_WAVESHARE_147B
+#ifdef LITE_BADGE
   if(next==LitePage::Badge){
     // Badge Mode: only the picture (DDB1 file, or the stock badge) is drawn; the radio keeps scanning.
     for(auto* o:{radar,status,activity,pageLabel,notice,pageCanvas,pageTitle,pageValue,pageSub,pageHint,logo})lv_obj_add_flag(o,LV_OBJ_FLAG_HIDDEN);
@@ -173,7 +173,7 @@ static void createLitePages(){
   setLitePage(LitePage::Radar);
 }
 static void updateLitePage(){
-#ifdef BOARD_WAVESHARE_147B
+#ifdef LITE_BADGE
   if(litePage==LitePage::Badge)return;
 #endif
   const auto& p=themeUiColors(radarTheme);char value[180];
@@ -236,7 +236,7 @@ void liteButtonEvent(dragon::LitePress event){
   }
   else if(litePage==LitePage::Signals)++signalIndex;
   else if(litePage!=LitePage::Status
-#ifdef BOARD_WAVESHARE_147B
+#ifdef LITE_BADGE
     &&litePage!=LitePage::Badge
 #endif
   )uiKey(false);

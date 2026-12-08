@@ -14,6 +14,30 @@ static lv_img_dsc_t image;
 static lv_obj_t* picture=nullptr;
 static Preferences prefs;
 static bool validHeader(const uint8_t* h){return !memcmp(h,"DDB1",4) && (h[4]|h[5]<<8)==SCREEN_RES && (h[6]|h[7]<<8)==SCREEN_HEIGHT;}
+#ifdef BOARD_WAVESHARE_147C6
+// No PSRAM for a 153 KB picture: LVGL pulls each row of the saved file through this small decoder.
+static File badgeFile;static bool badgeSaved=false;static const uint8_t badgeSentinel=0;
+static lv_res_t badgeInfo(lv_img_decoder_t*,const void* source,lv_img_header_t* out){if(source!=&image)return LV_RES_INV;*out=image.header;return LV_RES_OK;}
+static lv_res_t badgeOpen(lv_img_decoder_t*,lv_img_decoder_dsc_t* dsc){
+  if(dsc->src!=&image)return LV_RES_INV;
+  if(badgeSaved&&!badgeFile)badgeFile=LittleFS.open("/badges/active.rgb565");
+  dsc->img_data=nullptr;return LV_RES_OK;
+}
+static lv_res_t badgeLine(lv_img_decoder_t*,lv_img_decoder_dsc_t*,lv_coord_t x,lv_coord_t y,lv_coord_t length,uint8_t* out){
+  const size_t bytes=size_t(length)*2;
+  if(badgeSaved&&badgeFile&&badgeFile.seek(8+(size_t(y)*SCREEN_WIDTH+x)*2)&&badgeFile.read(out,bytes)==bytes)return LV_RES_OK;
+  memset(out,0,bytes);return LV_RES_OK; // no badge uploaded yet: black
+}
+static void badgeClose(lv_img_decoder_t*,lv_img_decoder_dsc_t*){if(badgeFile)badgeFile.close();}
+static bool load(){
+  const size_t size=SCREEN_WIDTH*SCREEN_HEIGHT*2;badgeSaved=false;
+  if(ready&&LittleFS.exists("/badges/active.rgb565")){File f=LittleFS.open("/badges/active.rgb565");uint8_t h[8];badgeSaved=f&&f.size()==size+8&&f.read(h,8)==8&&validHeader(h);f.close();}
+  if(badgeFile)badgeFile.close();
+  lv_img_cache_invalidate_src(&image);image={};
+  image.header.cf=LV_IMG_CF_TRUE_COLOR;image.header.w=SCREEN_RES;image.header.h=SCREEN_HEIGHT;image.data_size=size;image.data=&badgeSentinel;
+  if(picture)lv_img_set_src(picture,&image);return true;
+}
+#else
 static bool load(){
   File f;if(ready && LittleFS.exists("/badges/active.rgb565"))f=LittleFS.open("/badges/active.rgb565");uint8_t h[8];
   size_t size=SCREEN_WIDTH*SCREEN_HEIGHT*2;
@@ -28,7 +52,14 @@ static bool load(){
   image.header.cf=LV_IMG_CF_TRUE_COLOR;image.header.w=SCREEN_RES;image.header.h=SCREEN_HEIGHT;image.data_size=size;image.data=pixels;
   if(picture)lv_img_set_src(picture,&image);return true;
 }
+#endif
 void badgeInit(){
+#ifdef BOARD_WAVESHARE_147C6
+  if(auto* decoder=lv_img_decoder_create()){
+    lv_img_decoder_set_info_cb(decoder,badgeInfo);lv_img_decoder_set_open_cb(decoder,badgeOpen);
+    lv_img_decoder_set_read_line_cb(decoder,badgeLine);lv_img_decoder_set_close_cb(decoder,badgeClose);
+  }
+#endif
   prefs.begin("dd-badge",false);
   // Never format on a mount error: factory images initialize the filesystem.
   ready=LittleFS.begin(false,"/littlefs",8,"spiffs");
@@ -41,7 +72,11 @@ void badgeInit(){
 }
 void badgeUnload(){picture=nullptr;lv_img_cache_invalidate_src(&image);if(pixels){free(pixels);pixels=nullptr;}}
 void badgeView(void* parent){
-  picture=lv_img_create((lv_obj_t*)parent);lv_img_set_src(picture,&vts_logo);load();
+  picture=lv_img_create((lv_obj_t*)parent);
+#ifndef BOARD_WAVESHARE_147C6
+  lv_img_set_src(picture,&vts_logo);
+#endif
+  load();
 #ifdef BOARD_WAVESHARE_206
   const int scale=std::min(lv_disp_get_hor_res(nullptr)*256/SCREEN_WIDTH,lv_disp_get_ver_res(nullptr)*256/SCREEN_HEIGHT);lv_img_set_zoom(picture,scale);
 #endif
